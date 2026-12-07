@@ -1,0 +1,21 @@
+{
+  "name": "base-package-builder",
+  "version": "0.1.0",
+  "description": "Module: the one-package tools, a package assembled, bundled, brought to its template and pre-released, its dispatcher and its test report.",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "brittle-bare test/*.test.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "brittle": "4.5.0"
+  },
+  "status": "active",
+  "pending": [
+    "Its tools are not yet protocol actions through the dispatcher: they run as programs from the module's folder or as the package's run.js.",
+    "Third-party modules come from npm into node_modules; they are to be fetched through the boundary into the sources and assembled from there.",
+    "The template's repository is cloned from GitHub from inside, not through the boundary.",
+    "A bundle's commit is the root's HEAD, not the package's own repository's."
+  ]
+}
