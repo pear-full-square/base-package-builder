@@ -3,7 +3,8 @@
 // modules its package.json names (`modules`), what they run on, all the way
 // down (base-engineering-platform's closure), from a root (its
 // package.json's workspaces, its node_modules, its lockfile):
-//   <package>/modules/<org>/<module>/   ours, copied whole (committed)
+//   <package>/modules/<org>/<module>/   ours, each its repository as is
+//                                       (committed)
 //   <package>/modules/node_modules/     the third-party code, links to ours by
 //                                       name (not committed: node_modules
 //                                       is ignored; written with the package)
@@ -79,17 +80,10 @@ export function assemble ({ args, print, printError }) {
   const out = join(pkg, 'modules')
   rmSync(out, { recursive: true, force: true })
   const byPath = new Map([...ours.values()].map(m => [m.path, m]))
-  // A module's state (status, pending, signoff) is the work's, not its
-  // build's: left out of the copy, which stays the module's code and pages.
-  const STATE = ['status', 'pending', 'signoff']
-  for (const p of set.ours) {
-    copy(byPath.get(p).dir, join(out, p), { skip: skipOurs })
-    const f = join(out, p, 'package.json')
-    if (existsSync(f)) {
-      const pj = JSON.parse(readFileSync(f, 'utf8'))
-      if (STATE.some(k => k in pj)) { for (const k of STATE) delete pj[k]; writeFileSync(f, JSON.stringify(pj, null, 2) + '\n') }
-    }
-  }
+  // Each of ours its repository as is: its code, pages, LICENSE and
+  // state; left out only what is not the repository's (skipOurs: its git
+  // store, an installed node_modules/, what a run leaves).
+  for (const p of set.ours) copy(byPath.get(p).dir, join(out, p), { skip: skipOurs })
   for (const t of set.third) copy(join(dev, 'node_modules', t), join(out, 'node_modules', t), { skip: skipThird })
   for (const [n, m] of ours) {
     if (!set.ours.includes(m.path)) continue

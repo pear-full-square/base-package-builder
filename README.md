@@ -20,7 +20,7 @@ current folder by default.
 
 A package's `modules/` written from the modules its `package.json` names
 (`modules`), all the way down (`base-engineering-platform`'s `closure`),
-taken from the root: our modules copied whole without their state, the
+taken from the root: our modules, each its repository as is, the
 third-party code they use and the root's aliases they import, links to
 ours by name, `third-party.json`, a `README.md` linking each of ours;
 then its dispatcher. What was there is replaced.

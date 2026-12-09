@@ -2,6 +2,10 @@
 
 The tests of base-package-builder, a section per file, each test by its name.
 
+## `assemble.test.js`
+
+- a module copied as is: its state, LICENSE, a page and a dotfile; not its git store, node_modules, record, log
+
 ## `dispatcher.test.js`
 
 - the stand-in assembled: its own modules, its dispatcher
