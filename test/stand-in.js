@@ -2,7 +2,8 @@
 // test (mkdtemp), its package.json with workspaces (none of ours), its
 // node_modules a link to the one the tests resolve from (the root's, or a
 // package's modules/node_modules); and the running platform, the host its
-// bundles are made for. Removed by the test after.
+// bundles are made for. Removed by the test after. And a stand-in exec, a
+// handler's execution context: its log and step only.
 import { mkdirSync, writeFileSync, mkdtempSync, existsSync, symlinkSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
@@ -32,4 +33,22 @@ export function standIn (name = 'builder-test-') {
   put(root, 'package.json', { workspaces: [] })
   symlinkSync(nodeModules(), join(root, 'node_modules'))
   return { root }
+}
+
+// A stand-in exec, as the execution builds one (log, step): its entries
+// kept in order, { level, event, line }; a step's line said once its result
+// is there (a function of it), a step that throws logged, then thrown on.
+export function standInExec () {
+  const entries = []
+  const log = (level, event, line) => { entries.push({ level, event, line }) }
+  const step = async (event, line, fn, level = 'verbose') => {
+    let r
+    try { r = await fn() } catch (err) {
+      log(level, event, `${typeof line === 'function' ? event : line}: failed, ${err.message}`)
+      throw err
+    }
+    log(level, event, typeof line === 'function' ? line(r) : line)
+    return r
+  }
+  return { entries, log, step }
 }

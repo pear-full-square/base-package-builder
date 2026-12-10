@@ -13,8 +13,7 @@
   },
   "status": "active",
   "pending": [
-    "Its tools are not yet protocol actions through the dispatcher: they run as programs from the module's folder or as the package's run.js.",
-    "Third-party modules come from npm into node_modules; they are to be fetched through the boundary into the sources and assembled from there.",
+    "Three of its tools are protocol actions, the handlers compare, diff and validate; the others, assemble, bundle, pre-release and generic-tests, are not yet: they run as programs from the module's folder or as the package's run.js.",
     "The template's repository is cloned from GitHub from inside, not through the boundary.",
     "A bundle's commit is the root's HEAD, not the package's own repository's."
   ]

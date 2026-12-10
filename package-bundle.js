@@ -6,7 +6,12 @@
 //                                 every entry and test unit, as code (bare-pack: resolutions
 //                                 fixed, paths canonicalised), and every other
 //                                 file of the package (its mrepo/, its tests,
-//                                 its data) as files
+//                                 its data) as files; of its third-party code
+//                                 only what was reached, and each reached
+//                                 module's licence files (isLicence: the files
+//                                 at its top whose name begins licence, license
+//                                 or notice, any case), from its assembled
+//                                 copy; an omitted module's stub left out
 //   <out>/addons/<sha256>         its native addons, offloaded, shared: the
 //                                 bundle names each /../../addons/<sha256>
 //                                 (two levels up from the bundle file), for
@@ -32,7 +37,10 @@
 // One line of JSON: its manifest entry, its addons counted. bundlePackage({
 // folder, out, org, root, hosts }) -> its manifest entry; bundle({ args,
 // print, printError }), the program, its exit code its answer (0 bundled, 2
-// no package folder given).
+// no package folder given, or its handler mapping refused: a line on stderr
+// naming each record and what is wrong, nothing written); isLicence(name),
+// thirdPartyOf(key): the licence
+// rule, shared with external/validate.
 import process from 'bare-process'
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, lstatSync, realpathSync, existsSync } from 'bare-fs'
 import { join, resolve, basename } from 'bare-path'
@@ -43,7 +51,7 @@ import pack from 'bare-pack'
 import traverse from 'bare-module-traverse'
 import bundleId from 'bare-bundle-id'
 import { PLATFORMS } from 'base-engineering-platform'
-import { writeDispatcher } from './lib/dispatcher.js'
+import { writeDispatcher, checkRecords, refusedLine } from './lib/dispatcher.js'
 
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
@@ -62,6 +70,28 @@ const ENTRIES = ['run', 'deploy', 'protocol']
 // A test report in a package: test-reports/<set>.json and the same to
 // read, <set>.md (not the folder's README).
 export const isReport = path => /^\/?test-reports\/[^/]+\.(json|md)$/.test(path) && !/\/?README\.md$/.test(path)
+
+// A licence file of a third-party module, by its name, at the module's top:
+// LICENSE, LICENSE-MIT, licence.txt, NOTICE.md.
+export const isLicence = name => /^(licen[cs]e|notice)/i.test(name)
+
+// The third-party module a bundle's file is of (/modules/node_modules/<m>/...,
+// <m> a name or @scope/name; a nested node_modules/ its own module,
+// <m>/node_modules/<n>): <m>, or null for a file of no such module.
+export function thirdPartyOf (key) {
+  if (!key.startsWith('/modules/node_modules/')) return null
+  const parts = key.slice('/modules/node_modules/'.length).split('/')
+  let m = null
+  for (let i = 0; ;) {
+    const n = parts[i].startsWith('@') ? 2 : 1
+    // no file below this name: a file of the module above
+    if (parts.length <= i + n) return m
+    m = (m ? `${m}/node_modules/` : '') + parts.slice(i, i + n).join('/')
+    i += n
+    if (parts[i] !== 'node_modules') return m
+    i++
+  }
+}
 
 // A bundle's content: a hash over its files (each its path and its bytes'
 // hash, in path order), its resolutions and its addons, its test reports
@@ -121,6 +151,17 @@ export async function bundlePackage ({ folder, out, org = 'haiccing', root = '.'
     if (p.startsWith('modules/node_modules/') || p.endsWith('.bare')) continue
     if (!bundle.exists('/' + p)) bundle.write('/' + p, readFileSync(join(folder, p)))
   }
+  // Each third-party module reached, its licence files, from the assembled
+  // copy; an omitted module's stub (third-party.json's omitted) left out.
+  const record = join(folder, 'modules', 'third-party.json')
+  const omitted = existsSync(record) ? readJson(record).omitted ?? [] : []
+  const reached = new Set(Object.keys(bundle.files).map(thirdPartyOf).filter(m => m && !omitted.includes(m.split('/node_modules/')[0])))
+  for (const m of [...reached].sort()) {
+    const dir = join(folder, 'modules', 'node_modules', m)
+    for (const n of readdirSync(dir).sort()) {
+      if (isLicence(n) && lstatSync(join(dir, n)).isFile() && !bundle.exists(`/modules/node_modules/${m}/${n}`)) bundle.write(`/modules/node_modules/${m}/${n}`, readFileSync(join(dir, n)))
+    }
+  }
   bundle.id = bundleId(bundle).toString('hex')
   const bytes = bundle.toBuffer()
   const file = `${org}/${repo}.bundle`
@@ -145,6 +186,8 @@ export async function bundle ({ args, print, printError }) {
   const flag = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
   const root = resolve(flag('root', '.'))
   const hosts = flag('hosts', null)?.split(',').filter(Boolean) ?? PLATFORMS
+  const { problems } = checkRecords(resolve(folder))
+  if (problems.length) { printError(refusedLine(problems)); return 2 }
   const r = await bundlePackage({ folder: resolve(folder), out: resolve(flag('out', join(root, 'sources'))), org: flag('org', 'haiccing'), root, hosts })
   print(JSON.stringify({ ...r, addons: r.addons.length }))
   return 0

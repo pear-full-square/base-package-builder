@@ -10,20 +10,23 @@
 //                                       is ignored; written with the package)
 //   <package>/modules/third-party.json  the record: each, its version,
 //                                       licence, integrity, where from
-// What was there is replaced. Its dispatcher written last (lib/dispatcher.js).
+// What was there is replaced. Its dispatcher written last (lib/dispatcher.js);
+// its handler mapping checked first, against the modules it will carry
+// from the root: a malformed record refused, nothing written.
 //   bare package-assemble.js <package folder> [--root=<folder>]
 //     --root   the root our modules and the third-party code are taken
 //              from; the current folder by default
 // One line of JSON: { ours, third, unresolved }. assemble({ args, print,
 // printError }), the program, is exported: its exit code its answer (0
-// assembled, 2 no package folder given).
+// assembled, 2 no package folder given, or its handler mapping refused: a
+// line on stderr naming each record and what is wrong).
 import process from 'bare-process'
 import { readFileSync, writeFileSync, existsSync, mkdirSync, symlinkSync, chmodSync, rmSync, readdirSync, statSync } from 'bare-fs'
 import { join, dirname, resolve, relative } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { closure, PLATFORMS, oursOf, skipOurs } from 'base-engineering-platform'
 import { copy } from './lib/copy.js'
-import { writeDispatcher } from './lib/dispatcher.js'
+import { writeDispatcher, checkRecords, refusedLine } from './lib/dispatcher.js'
 
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
 // Third-party code as shipped: no tests, no .bin, the release's platforms'
@@ -78,8 +81,12 @@ export function assemble ({ args, print, printError }) {
   }
 
   const out = join(pkg, 'modules')
-  rmSync(out, { recursive: true, force: true })
   const byPath = new Map([...ours.values()].map(m => [m.path, m]))
+  // Its records checked before anything is written: a handler's module one
+  // of ours it will carry, read from the root.
+  const { problems } = checkRecords(pkg, p => set.ours.includes(p) ? byPath.get(p).dir : null)
+  if (problems.length) { printError(refusedLine(problems)); return 2 }
+  rmSync(out, { recursive: true, force: true })
   // Each of ours its repository as is: its code, pages, LICENSE and
   // state; left out only what is not the repository's (skipOurs: its git
   // store, an installed node_modules/, what a run leaves).
@@ -120,7 +127,7 @@ export function assemble ({ args, print, printError }) {
     '',
     'Assembled from the modules `package.json` names, all the way down; never',
     'edited by hand. Each of ours carries its own tests, run by the package\'s',
-    `modules test, \`/test/modules\`. The third-party code: \`node_modules/\`, ${record.length}`,
+    `modules test, \`bundle/test/modules\`. The third-party code: \`node_modules/\`, ${record.length}`,
     `modules for ${PLATFORMS.join(', ')}, each with its version, licence and source in`,
     '`third-party.json`. Our modules find each other by name through',
     '`node_modules/`, links.',

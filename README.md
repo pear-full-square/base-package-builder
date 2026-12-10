@@ -6,13 +6,15 @@ A package's `modules/` assembled from a root's modules, its dispatcher
 written, its bundle written into a sources folder with its manifest
 entry, its generic tests copied from its organisation's template and
 pinned, and its pre-release: its `full` set run from its bundle and the
-report that proves it written into the package. Each tool a function
-and a program, run with Bare from this folder, or through
+report that proves it written into the package; its actions, the
+protocol `bundle`'s handlers (`external/`: `compare`, `diff`,
+`validate`). Each tool a function and a program, run with Bare from this folder, or through
 `haiccing/base-package-builder`'s `run.js`; the root given, the
 current folder by default.
 
 ## Links
 
+- [external](external/)
 - [lib](lib/)
 - [test](test/)
 
@@ -23,7 +25,8 @@ A package's `modules/` written from the modules its `package.json` names
 taken from the root: our modules, each its repository as is, the
 third-party code they use and the root's aliases they import, links to
 ours by name, `third-party.json`, a `README.md` linking each of ours;
-then its dispatcher. What was there is replaced.
+then its dispatcher. The handler records checked first: one refused,
+nothing replaced. What was there is replaced.
 
 ```sh
 bare package-assemble.js <package folder> [--root=<folder>]
@@ -31,7 +34,8 @@ bare package-assemble.js <package folder> [--root=<folder>]
 
 One line of JSON, `{ ours, third, unresolved }`. Exported: `assemble({
 args, print, printError })`, the program, its exit code its answer (0,
-or 2 no package folder given).
+or 2: no package folder given, a handler record refused, a line on
+stderr).
 
 ## package-bundle.js
 
@@ -40,7 +44,9 @@ A package written as a Bare bundle into a sources folder,
 `<out>/addons/`, resolved for each host, its entry in
 `<out>/<org>/manifest.json`: its file, id, hashes, size, main, entry
 points, addons, the root's commit, the Bare it was made on, and its
-content, a hash of everything in it but its test reports.
+content, a hash of everything in it but its test reports. Of each
+third-party module the pack reached, the licence files at its top
+(`isLicence`), from the assembled copy; an omitted stub none.
 
 ```sh
 bare package-bundle.js <package folder> [--out=<folder>] [--org=haiccing] [--root=<folder>] [--hosts=<platform>,...]
@@ -49,8 +55,11 @@ bare package-bundle.js <package folder> [--out=<folder>] [--org=haiccing] [--roo
 The root's `sources/` by default; every platform of the release
 (`PLATFORMS`) by default. One line of JSON, the manifest entry, its
 addons counted. Exported: `bundlePackage({ folder, out, org, root, hosts
-})`, the entry; `contentOf(bundle, addons)`; `isReport(path)`; `bundle({
-args, print, printError })`, the program (0, or 2).
+})`, the entry; `contentOf(bundle, addons)`; `isReport(path)`;
+`isLicence(name)`; `thirdPartyOf(key)`, a bundle file's third-party
+module (a nested `node_modules/` its own); `bundle({ args, print,
+printError })`, the program (0, or 2: no package folder, a handler
+record refused).
 
 ## package-test.js
 
@@ -68,7 +77,9 @@ bare package-test.js <package folder>... [--out=<folder>] [--force] [--root=<fol
 One line a package, `{ package, report, ok, content }`, `report`
 `current` or `written`; a failing unit said on stderr. Exported:
 `preRelease({ args, print, printError })`, the program (0 every one
-passed, 1 one did not, 2 no package folder given).
+passed, 1 one did not, 2 no package folder given or a handler record
+refused). Its set run as `bundle/test/full`, `HAICC_BUILD` set, its
+report the answer's attachment; a refusal's reason on stderr.
 
 ## generic-tests.js
 
@@ -92,10 +103,24 @@ its own. Exported: `genericTests({ args, print, printError })`.
 ## dispatcher.js
 
 `lib/dispatcher.js`: a package's dispatcher, `main.js`, and its test
-runner, `test/run.js`, written into the package from what it has
-(`writeDispatcher(folder)`): its entry points, its test units and sets,
-`/deploy <folder>` its unpacking (reserved: refused without a
-`deploy.js`); a documentation package's main runs nothing.
+runner, `test/run.js`, written into the package from its handler
+mapping and what it has (`writeDispatcher(folder)`); the specification:
+`base-docs-package`, "Handler mapping".
+
+- **The records checked when written** (`checkRecords(folder,
+  moduleOf)`, `refusedLine`): each file's fields, its path against its
+  protocol and action, the reserved names, the handler's module carried
+  and its function exported by its own name (`bare-module-lexer`, read
+  synchronously; a re-export not counted); one refused, nothing
+  written.
+- **The generated records**: the reserved ones from what the package
+  has, its `run.js`, its units and sets; the in-situ rule through the
+  sets a set names (`namesOf`).
+- **`main.js`**: the records and their handlers, each loaded lazily by
+  a literal path; `HAICC_BUILD` read at each run; a test record each
+  unit its own process, by its `/test/...` form; `/run` and
+  `bundle/run` taken off before `run.js` runs.
+- **A documentation package's** `main.js`: a stub with no modules.
 
 ## report.js
 
@@ -109,6 +134,21 @@ report against a bundle's content (`statusOf`: `current`, `failed`,
 
 `lib/copy.js`: a folder copied as a unit, links kept as links, the exec
 bit kept (`copy(from, to, { skip })`).
+
+## Builder and package
+
+Every file of a package the builder's or the package's own; the
+template's copies and its pin the overlap, meanwhile.
+
+- **The builder's, written, never edited**: `main.js` (its generated
+  records in it), `test/run.js`, `test-reports/`' reports, `modules/`
+  assembled, `modules/README.md`, `third-party.json`.
+- **The package's own, read only as input**: `package.json`, its pages,
+  its entries (`run.js`, `deploy.js`, `protocol.js`), `handlers/`, its
+  tests.
+- **The overlap, meanwhile**: the template's copies (the generic tests'
+  folders, `test-reports/README.md`) and `package.json`'s `template`,
+  written by `generic-tests.js` into what the package then holds.
 
 ## Tests
 
