@@ -1,7 +1,7 @@
 {
   "name": "base-package-builder",
   "version": "0.1.0",
-  "description": "Module: the one-package tools, a package assembled, bundled, brought to its template and pre-released, its dispatcher and its test report.",
+  "description": "Module: the one-package tools, a package assembled, bundled and pre-released, its dispatcher, its test report and its generic layer.",
   "type": "module",
   "main": "index.js",
   "scripts": {
@@ -13,8 +13,7 @@
   },
   "status": "active",
   "pending": [
-    "Three of its tools are protocol actions, the handlers compare, diff and validate; the others, assemble, bundle, pre-release and generic-tests, are not yet: they run as programs from the module's folder or as the package's run.js.",
-    "The template's repository is cloned from GitHub from inside, not through the boundary.",
+    "Three of its tools are protocol actions, the handlers compare, diff and validate; the others, assemble, bundle and pre-release, are not yet: they run as programs from the module's folder or as the package's run.js.",
     "A bundle's commit is the root's HEAD, not the package's own repository's."
   ]
 }

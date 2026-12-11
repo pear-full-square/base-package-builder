@@ -1,16 +1,16 @@
 # base-package-builder
 
-The one-package tools: a package assembled, bundled, brought to its template and pre-released.
+The one-package tools: a package assembled, bundled and pre-released.
 
-A package's `modules/` assembled from a root's modules, its dispatcher
-written, its bundle written into a sources folder with its manifest
-entry, its generic tests copied from its organisation's template and
-pinned, and its pre-release: its `full` set run from its bundle and the
-report that proves it written into the package; its actions, the
-protocol `bundle`'s handlers (`external/`: `compare`, `diff`,
-`validate`). Each tool a function and a program, run with Bare from this folder, or through
-`haiccing/base-package-builder`'s `run.js`; the root given, the
-current folder by default.
+A package's `modules/` assembled, its dispatcher written, its bundle
+written into a sources folder with its manifest entry, its pre-release:
+its `full` set run from its bundle, the report written into the
+package; the generic layer, a package's base layer, a package's folder
+diffed against the builder package's over it; its actions, the protocol
+`bundle`'s handlers (`external/`). Each tool a function
+and a program, run with Bare from this folder, or through
+`haiccing/base-package-builder`'s `run.js`; the root given, the current
+folder by default.
 
 ## Links
 
@@ -81,25 +81,6 @@ passed, 1 one did not, 2 no package folder given or a handler record
 refused). Its set run as `bundle/test/full`, `HAICC_BUILD` set, its
 report the answer's attachment; a refusal's reason on stderr.
 
-## generic-tests.js
-
-Packages brought to their organisation's template (`<org>/<package>`,
-fully qualified): from the template's repository, its clone kept in the
-clones' folder, cloned when not there, brought up to its `main`, its
-`HEAD` the pin: the generic tests' folders written over the package's
-`test/`, `test-reports/README.md`, and `package.json`'s `template` in
-its place.
-
-```sh
-bare generic-tests.js <org>/<package>... [--root=<folder>] [--packages=<folder>]
-```
-
-The clones' folder: `--packages`, else `PACKAGES` in the environment,
-else the root's parent. One line of JSON a package, `{ package, template,
-commit }`; refused on stderr, exit 2: not fully qualified, no package
-there, no organisation, the template itself, its clone with changes of
-its own. Exported: `genericTests({ args, print, printError })`.
-
 ## dispatcher.js
 
 `lib/dispatcher.js`: a package's dispatcher, `main.js`, and its test
@@ -116,6 +97,12 @@ mapping and what it has (`writeDispatcher(folder)`); the specification:
 - **The generated records**: the reserved ones from what the package
   has, its `run.js`, its units and sets; the in-situ rule through the
   sets a set names (`namesOf`).
+- **Its tests, both layouts**: split, the generic ones in
+  `test/generic/` and its own in `test/specific/`; mixed, each in
+  `test/`; a unit each by its name, `/test/<name>`, its record
+  `bundle/test/<name>`. Split, its own named in no set, found: each
+  first in `validate` and `full`, one named `<name>-in-situ` in
+  `validate-in-situ`.
 - **`main.js`**: the records and their handlers, each loaded lazily by
   a literal path; `HAICC_BUILD` read at each run; a test record each
   unit its own process, by its `/test/...` form; `/run` and
@@ -135,20 +122,46 @@ report against a bundle's content (`statusOf`: `current`, `failed`,
 `lib/copy.js`: a folder copied as a unit, links kept as links, the exec
 bit kept (`copy(from, to, { skip })`).
 
+## generic.js
+
+`lib/generic.js`: the generic layer, its paths (`LAYER`, `onGeneric`),
+its generic tests (`GENERIC`) and modules (`MODULES`); the files a
+folder holds on it (`genericOf`); a package's folder diffed against the
+builder package's over it (`disjoint(folder, builder)`): a generic path
+differing, not there or not the builder's byte for byte; a file of its
+own on a generic path; a generic file, the modules aside, naming its
+specific layer (`ownOf`: its own tests, its name) in a path form
+(`specific/<name>/`, `<org>/<name>`), never a word of the text. Run
+directly, on an existing package; asked in no test set.
+
 ## Builder and package
 
-Every file of a package the builder's or the package's own; the
-template's copies and its pin the overlap, meanwhile.
+A package is a clone of the builder package, two layers, disjoint: the
+generic layer, the builder's, kept as the builder package has it, and
+the package's specific layer; no path written by both, so the generic
+layer is brought up to date by a diff without touching the specific
+layer; checked by `disjoint`.
 
-- **The builder's, written, never edited**: `main.js` (its generated
-  records in it), `test/run.js`, `test-reports/`' reports, `modules/`
+- **The generic layer, cloned, never edited** (`lib/generic.js`):
+  `LICENSE`; `test/README.md`, `test/run.js` (the dispatcher writes it,
+  the same in every package), the sets `validate.json`,
+  `validate-in-situ.json`, `full.json`, naming the generic tests only;
+  the generic tests, `test/generic/`; `test-reports/README.md`; the
+  carried modules, `base-package-builder`, `base-engineering-platform`,
+  `mrepo-base-info`, `pkgm-base-check`.
+- **The builder's generated output, written, never edited**: `main.js`
+  (its generated records in it), `test-reports/`' reports, `modules/`
   assembled, `modules/README.md`, `third-party.json`.
-- **The package's own, read only as input**: `package.json`, its pages,
-  its entries (`run.js`, `deploy.js`, `protocol.js`), `handlers/`, its
-  tests.
-- **The overlap, meanwhile**: the template's copies (the generic tests'
-  folders, `test-reports/README.md`) and `package.json`'s `template`,
-  written by `generic-tests.js` into what the package then holds.
+- **The specific layer, the package's own, read only as input**:
+  `package.json`, its pages, its entries (`run.js`, `deploy.js`,
+  `protocol.js`), `handlers/`, its own tests in `test/specific/` with
+  their README.
+- **Overlaps left, later**: inside its own files, `package.json`'s
+  `modules` naming the generic layer's modules and its boilerplate keys,
+  its README's menu naming the generic layer's folders; the generated
+  output fed by both, `main.js`, `modules/`, `test-reports/`; a package
+  taking only the generic tests it needs; the tests invoked through a
+  local bundle protocol, its actions listed, filtered, executed.
 
 ## Tests
 

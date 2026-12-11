@@ -11,7 +11,7 @@
 // its bundle (package-bundle.js into a sources folder of its own, the
 // running platform its host). Removed after.
 import test, { hook } from 'brittle'
-import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'bare-fs'
+import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, symlinkSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import { fileURLToPath, pathToFileURL } from 'bare-url'
 import { spawn } from 'bare-subprocess'
@@ -459,6 +459,33 @@ test('bundled: bare <bundle> /deploy <folder>, from the bundle', async (t) => {
   t.is(r.code, 0, 'exit 0')
   t.alike(given(r), { dir: into, from: file, bare: os.execPath() }, 'from: the bundle, a path')
   t.absent(ranRun(r), 'run.js not run')
+})
+
+test('the split layout: the generic tests in test/generic/, its own in test/specific/ named in no set, each by its name; validate and full taking its own, one in situ validate-in-situ', async (t) => {
+  // a package beside the stand-in, its modules the stand-in's
+  const split = join(top, 'split')
+  mkdirSync(split)
+  writeFileSync(join(split, 'package.json'), JSON.stringify({ type: 'module', modules: [] }) + '\n')
+  symlinkSync(join(pkg, 'modules'), join(split, 'modules'))
+  const deeper = ['..', '..', '..', 'modules', 'node_modules', 'brittle', 'index.js'].join('/')
+  const pass = `import test from '${deeper}'\ntest('it passes', (t) => { t.pass() })\n`
+  put(split, 'test/generic/gen/run.js', pass)
+  put(split, 'test/specific/own/run.js', pass)
+  put(split, 'test/specific/watch-in-situ/run.js', pass)
+  put(split, 'test/validate.json', { description: 'on its own', tests: ['gen'] })
+  put(split, 'test/full.json', { description: 'every test', tests: ['gen', 'modules'] })
+  put(split, 'test/validate-in-situ.json', { description: 'deployed', tests: ['gen-in-situ'] })
+  writeDispatcher(split)
+  const units = async target => answerOf(await bare([join(split, 'main.js'), target, '--dry-run'])).attachments[0].value
+  t.alike(await units('bundle/test/validate'), ['bundle/test/own', 'bundle/test/gen'], 'validate: its own, found in test/specific/, then its generic tests')
+  t.alike(await units('bundle/test/full'), ['bundle/test/own', 'bundle/test/gen', 'bundle/test/modules/fixture/handlers-mod'], 'full: validate\'s, and the modules\'')
+  const value = answerOf(await bare([join(split, 'main.js'), 'bundle/', '--dry-run'])).attachments[0].value
+  t.ok(['bundle/test/gen', 'bundle/test/own'].every(g => value.some(v => v.target === g)), 'a record each, bundle/test/<name>, from both folders')
+  t.ok(!value.some(v => v.target === 'bundle/test/validate-in-situ' || v.target === 'bundle/test/watch-in-situ') && value.includes('/test/watch-in-situ'), 'its own in-situ test: no record, in validate-in-situ, its / form there')
+  t.alike((await bare([join(split, 'main.js'), '/test/validate-in-situ', '--dry-run'])).out.map(l => JSON.parse(l)), [['/test/watch-in-situ']], 'validate-in-situ: its own in-situ test; the generic one without a folder, none')
+  const r = await bare([join(split, 'main.js'), 'bundle/test/validate'], top, { build: true })
+  t.is(r.code, 0, 'run: exit 0, each unit from its folder')
+  t.is(answerOf(r).message, 'Passed: bundle/test/validate, 2 units.', 'both passed')
 })
 
 hook('the scratch folder removed', () => { rmSync(top, { recursive: true, force: true }) })

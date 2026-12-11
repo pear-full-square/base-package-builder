@@ -41,12 +41,15 @@ The tests of base-package-builder, a section per file, each test by its name.
 - imported: run() returns the structure, never throws for a record, a test that cannot run its units neither, a target neither a record nor a / form refused, an unknown / form thrown as before; no handler loaded until called; the caller's exec as given
 - a documentation package: no records; bundle/ a dry run answers none, any other bundle/... refused, imported and on the command line; on the command line anything else nothing, as before
 - bundled: bare <bundle> /deploy <folder>, from the bundle
+- the split layout: the generic tests in test/generic/, its own in test/specific/ named in no set, each by its name; validate and full taking its own, one in situ validate-in-situ
 
-## `generic-tests.test.js`
+## `generic.test.js`
 
-- a package brought to its template: the generic tests written over, the reports README, the pin before scripts
-- the template brought up to its main: the pin moved
-- refused, exit 2, said on standard error: not fully qualified, no package, no organisation, the template itself, its clone changed
+- the generic layer's list: its paths, the generic tests, the modules; on it or not
+- genericOf and ownOf: a folder's generic files; its own tests and its name, the generic modules' names aside
+- disjoint: a package cloned from the builder package, its specific layer its own: none
+- disjoint: a package overlapping: a generic path changed or gone, a module gone, its own on a generic path, a generic file naming its own; each said
+- disjoint: a name in a path form only, never a word of the text
 
 ## `licences.test.js`
 
