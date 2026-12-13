@@ -21,18 +21,18 @@ folder by default.
 ## package-assemble.js
 
 A package's `modules/` written from the modules its `package.json` names
-(`modules`), all the way down (`base-engineering-platform`'s `closure`),
-taken from the root: our modules, each its repository as is, the
-third-party code they use and the root's aliases they import, links to
-ours by name, `third-party.json`, a `README.md` linking each of ours;
-then its dispatcher. The handler records checked first: one refused,
-nothing replaced. What was there is replaced.
+(`modules`), all the way down (`closure`), taken from the root: the
+modules, each its repository as is, the third-party code they use, for
+the root's platforms (`platformsOf`), and the root's aliases they
+import, links to the modules by name, `third-party.json`, a `README.md`
+linking each module; then its dispatcher. The handler records checked
+first: one refused, nothing replaced. What was there is replaced.
 
 ```sh
 bare package-assemble.js <package folder> [--root=<folder>]
 ```
 
-One line of JSON, `{ ours, third, unresolved }`. Exported: `assemble({
+One line of JSON, `{ modules, thirdParty, unresolved }`. Exported: `assemble({
 args, print, printError })`, the program, its exit code its answer (0,
 or 2: no package folder given, a handler record refused, a line on
 stderr).
@@ -49,15 +49,17 @@ third-party module the pack reached, the licence files at its top
 (`isLicence`), from the assembled copy; an omitted stub none.
 
 ```sh
-bare package-bundle.js <package folder> [--out=<folder>] [--org=haiccing] [--root=<folder>] [--hosts=<platform>,...]
+bare package-bundle.js <package folder> [--out=<folder>] [--org=<org>] [--root=<folder>] [--hosts=<platform>,...]
 ```
 
-The root's `sources/` by default; every platform of the release
-(`PLATFORMS`) by default. One line of JSON, the manifest entry, its
+The root's `sources/` by default; the organisation its folder's, the
+folder the package's folder is in, by default; the root's platforms
+(`platformsOf`) by default. One line of JSON, the manifest entry, its
 addons counted. Exported: `bundlePackage({ folder, out, org, root, hosts
 })`, the entry; `contentOf(bundle, addons)`; `isReport(path)`;
 `isLicence(name)`; `thirdPartyOf(key)`, a bundle file's third-party
-module (a nested `node_modules/` its own); `bundle({ args, print,
+module (a nested `node_modules/` its own); `orgOf(folder)`, a package's
+organisation, its folder's, `package-test.js`'s too; `bundle({ args, print,
 printError })`, the program (0, or 2: no package folder, a handler
 record refused).
 
@@ -121,6 +123,38 @@ report against a bundle's content (`statusOf`: `current`, `failed`,
 
 `lib/copy.js`: a folder copied as a unit, links kept as links, the exec
 bit kept (`copy(from, to, { skip })`).
+
+## walk.js
+
+`lib/walk.js`: every file under a folder, sorted, each its kind, a link
+its target, a file its exec bit and size (`walk(root, { skip })`): what
+a copy and `validate` go by.
+
+## closure.js
+
+`lib/closure.js`: what a set of modules runs on, all the way down
+(`closure({ modules, third, start, also, omit })` -> `{ modules,
+thirdParty, missing }`): the modules they use, by name or by a relative
+path, and the third-party code they and those use, resolved as Node
+does; what is neither a module nor there reported, not guessed.
+
+## layers.js
+
+`lib/layers.js`: the two layers a package carries (`base-docs-package`,
+"Modules"), as a root gives them:
+
+- **`modulesOf(root)`**: its modules, its `package.json`'s workspaces,
+  by the name they are imported by.
+- **`modulesIn(modulesDir)`**: the modules in a package's `modules/`,
+  by name.
+- **`skipModule`**: what of a module is not copied: its git store, an
+  installed `node_modules/`, a `record/` and a `log` at its top, what a
+  run leaves.
+- **`skipThirdParty(platforms)`**: what of third-party code is not: its
+  tests, `.bin`, the prebuilds of other platforms.
+- **`platformsOf(root)`**: the platforms a package is built for, its
+  `package.json`'s `assemble.platforms`, given by the task layer; where
+  it has none, `base-engineering-platform`'s `PLATFORMS`.
 
 ## generic.js
 

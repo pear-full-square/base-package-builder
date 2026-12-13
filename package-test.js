@@ -17,7 +17,8 @@
 //               package-bundle.js), its sources/ the default out; the
 //               current folder by default
 //     --hosts   the platforms the bundles' addons are resolved for
-//               (package-bundle.js); every platform of the release by default
+//               (package-bundle.js); the root's by default (its
+//               package.json's assemble.platforms)
 // One line a package: { package, report, ok, content }, report one of
 // current (nothing run), written; a failing unit named on stderr.
 // preRelease({ args, print, printError }), the program, is exported: its
@@ -27,15 +28,12 @@
 import process from 'bare-process'
 import os from 'bare-os'
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'bare-fs'
-import { join, resolve, dirname, basename } from 'bare-path'
+import { join, resolve, basename } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import { REPORT, READABLE, statusOf, reportOf, render, failureLine } from './lib/report.js'
 import { assemble } from './package-assemble.js'
-import { bundle } from './package-bundle.js'
-
-// A package's organisation: the folder it is in (haiccing/, splectral/).
-const orgOf = folder => basename(dirname(folder))
+import { bundle, orgOf } from './package-bundle.js'
 
 // The program: the arguments, a line of standard output, a line of
 // standard error. -> its exit code.

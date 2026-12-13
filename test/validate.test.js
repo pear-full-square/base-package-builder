@@ -1,5 +1,5 @@
 // external/validate, bundle/validate: a stand-in root written here, its
-// package.json (two of ours, an omitted module), a module of ours with what
+// package.json (two modules, an omitted module), a module with what
 // is not its repository's (its git store, node_modules, a record, a log), a
 // link and a .bare, its node_modules (a third-party module with licence
 // files and one nested); and bundles written here (bare-bundle) against
@@ -52,12 +52,12 @@ const valid = {
 }
 const form = (args, flags = { root }) => ({ protocol: 'bundle', action: 'validate', uri: ['.'], args, flags })
 
-test('valid: our modules, the third-party files, the licence files, each counted; logged through exec', async (t) => {
+test('valid: the modules, the third-party files, the licence files, each counted; logged through exec', async (t) => {
   const file = bundle('valid.bundle', valid)
   const exec = standInExec()
   t.alike((await validate(exec, form([file]))).split('\n'), [
     `Valid: ${file} holds what it was built from in ${root}.`,
-    'Our modules: 1, each file as in its folder there.',
+    'Modules: 1, each file as in its folder there.',
     'Third-party files: 6, each as in its node_modules/.',
     'Licence files: 3, across 2 third-party modules, each in the bundle.'
   ], 'the outcome first, a fact a line')

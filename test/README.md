@@ -4,7 +4,13 @@ The tests of base-package-builder, a section per file, each test by its name.
 
 ## `assemble.test.js`
 
-- a module copied as is: its state, LICENSE, a page and a dotfile; not its git store, node_modules, record, log
+- a module copied as is: its state, LICENSE, a page and a dotfile, a record/ and a log below its top; not its git store, node_modules, record and log at its top
+- its line, { modules, thirdParty, unresolved }; its modules/README.md, a link a module, no "our"
+
+## `closure.test.js`
+
+- closure: { modules, thirdParty, missing }: modules by name and by relative path, third-party all the way down; nothing else
+- closure: also carried, omitted left out with what only it brings, a name nowhere reported
 
 ## `compare.test.js`
 
@@ -51,12 +57,27 @@ The tests of base-package-builder, a section per file, each test by its name.
 - disjoint: a package overlapping: a generic path changed or gone, a module gone, its own on a generic path, a generic file naming its own; each said
 - disjoint: a name in a path form only, never a word of the text
 
+## `layers.test.js`
+
+- modulesOf: the root's workspaces with a package.json, by the name they are imported by, else their folder's
+- modulesIn: the <org>/<module> folders with a package.json, by name, else their folder's; node_modules/ not among them
+- skipModule: its git store and node_modules/ anywhere; a record/ and a log at its top only
+- skipThirdParty: its tests and .bin left out, the prebuilds of the platforms given only
+- platformsOf: the root's assemble.platforms; where it has none, base-engineering-platform's
+
 ## `licences.test.js`
 
 - isLicence: a name beginning licence, license or notice, any case, anything after
 - thirdPartyOf: a bundle's file, its third-party module; a nested node_modules/ its own
 - the licence files of what was reached, from the assembled copy; none of what was not
 - every reached module's licence files, the dispatcher's own third-party code too
+
+## `platforms.test.js`
+
+- assembled for the root's platforms: the prebuilds kept, the runtimes made executable, third-party.json and the README naming them; the package's own not read
+- assembled where the root has none: base-engineering-platform's
+- bundled for the root's platforms, the module's where it has none, the hosts given over both
+- the package's organisation its folder's, none given; given, the one given
 
 ## `summary.test.js`
 
@@ -65,7 +86,12 @@ The tests of base-package-builder, a section per file, each test by its name.
 
 ## `validate.test.js`
 
-- valid: our modules, the third-party files, the licence files, each counted; logged through exec
+- valid: the modules, the third-party files, the licence files, each counted; logged through exec
 - what is not the repository's, links and *.bare left out; an omitted module's stub left out, the package's omit over the root's
 - each difference named: missing, not in the root, changed, not one of the root's, a licence missing
 - the bundle or the root not given: the usage thrown
+
+## `walk.test.js`
+
+- walk: every file, sorted, each its kind: a link its target, a file its exec bit and size
+- walk: a skip leaves out a path and all below it; a folder not there, nothing

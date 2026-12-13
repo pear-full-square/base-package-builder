@@ -15,9 +15,9 @@
 //   <out>/addons/<sha256>         its native addons, offloaded, shared: the
 //                                 bundle names each /../../addons/<sha256>
 //                                 (two levels up from the bundle file), for
-//                                 every platform of the release
-//                                 (base-engineering-platform's lib/platforms.js),
-//                                 or the hosts given: an addon's
+//                                 every platform of the root's
+//                                 (lib/layers.js, platformsOf), or the
+//                                 hosts given: an addon's
 //                                 resolution a condition a platform, Bare
 //                                 choosing its own when it runs
 //   <out>/<org>/manifest.json     each bundle: its file, its id, its sha256,
@@ -29,28 +29,31 @@
 //                                 after the report is added (package-test.js)
 // Unsigned for now. The package's modules/ assembled first
 // (package-assemble.js).
-//   bare package-bundle.js <package folder> [--out=<folder>] [--org=haiccing] [--root=<folder>] [--hosts=<platform>,...]
-//     --root    the root its commit is read from, its sources/ the default
-//               out; the current folder by default
-//     --hosts   the platforms its addons are resolved for; every platform of
-//               the release by default
+//   bare package-bundle.js <package folder> [--out=<folder>] [--org=<org>] [--root=<folder>] [--hosts=<platform>,...]
+//     --org     its organisation; by default its folder's, the folder the
+//               package's folder is in
+//     --root    the root its commit and its platforms are read from, its
+//               sources/ the default out; the current folder by default
+//     --hosts   the platforms its addons are resolved for; the root's by
+//               default (its package.json's assemble.platforms)
 // One line of JSON: its manifest entry, its addons counted. bundlePackage({
 // folder, out, org, root, hosts }) -> its manifest entry; bundle({ args,
 // print, printError }), the program, its exit code its answer (0 bundled, 2
 // no package folder given, or its handler mapping refused: a line on stderr
 // naming each record and what is wrong, nothing written); isLicence(name),
 // thirdPartyOf(key): the licence
-// rule, shared with external/validate.
+// rule, shared with external/validate; orgOf(folder): a package's
+// organisation, shared with package-test.js.
 import process from 'bare-process'
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, lstatSync, realpathSync, existsSync } from 'bare-fs'
-import { join, resolve, basename } from 'bare-path'
+import { join, resolve, basename, dirname } from 'bare-path'
 import { pathToFileURL, fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import crypto from 'bare-crypto'
 import pack from 'bare-pack'
 import traverse from 'bare-module-traverse'
 import bundleId from 'bare-bundle-id'
-import { PLATFORMS } from 'base-engineering-platform'
+import { platformsOf } from './lib/layers.js'
 import { writeDispatcher, checkRecords, refusedLine } from './lib/dispatcher.js'
 
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
@@ -66,6 +69,9 @@ function files (dir, at = '') {
 }
 
 const ENTRIES = ['run', 'deploy', 'protocol']
+
+// A package's organisation: the folder its folder is in.
+export const orgOf = folder => basename(dirname(resolve(folder)))
 
 // A test report in a package: test-reports/<set>.json and the same to
 // read, <set>.md (not the folder's README).
@@ -107,7 +113,7 @@ export function contentOf (bundle, addons) {
   return h.digest('hex')
 }
 
-export async function bundlePackage ({ folder, out, org = 'haiccing', root = '.', hosts = PLATFORMS }) {
+export async function bundlePackage ({ folder, out, org = orgOf(folder), root = '.', hosts = platformsOf(root) }) {
   const repo = basename(folder)
   // The bundle's main: the package's dispatcher (main.js, written here from
   // the entry points it has): run when started as the program; on import,
@@ -122,7 +128,7 @@ export async function bundlePackage ({ folder, out, org = 'haiccing', root = '.'
   const addons = []
   // catch: a file not there: null, the traversal going on without it
   const readModule = url => { try { return readFileSync(fileURLToPath(url)) } catch { return null } }
-  // modules/node_modules/<ours> -> ../<org>/<module>: followed to the real
+  // modules/node_modules/<name> -> ../<org>/<module>: followed to the real
   // file, each module once in the bundle.
   // catch: nothing there to follow: the URL as it is
   const resolveModule = url => { try { return pathToFileURL(realpathSync(fileURLToPath(url))) } catch { return url } }
@@ -178,17 +184,17 @@ export async function bundlePackage ({ folder, out, org = 'haiccing', root = '.'
 }
 
 // The program: the arguments (<package folder> [--out=<folder>]
-// [--org=haiccing] [--root=<folder>] [--hosts=<platform>,...]), a line of
+// [--org=<org>] [--root=<folder>] [--hosts=<platform>,...]), a line of
 // standard output, a line of standard error. -> its exit code.
 export async function bundle ({ args, print, printError }) {
   const folder = args.find(a => !a.startsWith('--'))
-  if (!folder) { printError('usage: package-bundle.js <package folder> [--out=<folder>] [--org=haiccing] [--root=<folder>] [--hosts=<platform>,...]'); return 2 }
+  if (!folder) { printError('usage: package-bundle.js <package folder> [--out=<folder>] [--org=<org>] [--root=<folder>] [--hosts=<platform>,...]'); return 2 }
   const flag = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
   const root = resolve(flag('root', '.'))
-  const hosts = flag('hosts', null)?.split(',').filter(Boolean) ?? PLATFORMS
+  const hosts = flag('hosts', null)?.split(',').filter(Boolean) ?? platformsOf(root)
   const { problems } = checkRecords(resolve(folder))
   if (problems.length) { printError(refusedLine(problems)); return 2 }
-  const r = await bundlePackage({ folder: resolve(folder), out: resolve(flag('out', join(root, 'sources'))), org: flag('org', 'haiccing'), root, hosts })
+  const r = await bundlePackage({ folder: resolve(folder), out: resolve(flag('out', join(root, 'sources'))), org: flag('org'), root, hosts })
   print(JSON.stringify({ ...r, addons: r.addons.length }))
   return 0
 }

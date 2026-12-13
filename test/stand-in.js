@@ -1,5 +1,5 @@
 // The stand-in root the tests share (not a test file): a folder made for a
-// test (mkdtemp), its package.json with workspaces (none of ours), its
+// test (mkdtemp), its package.json with workspaces (no modules), its
 // node_modules a link to the one the tests resolve from (the root's, or a
 // package's modules/node_modules); and the running platform, the host its
 // bundles are made for. Removed by the test after. And a stand-in exec, a

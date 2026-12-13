@@ -9,6 +9,11 @@
 //   lib/dispatcher.js     a package's dispatcher and test runner
 //   lib/report.js         a package's test report
 //   lib/copy.js           a folder copied as a unit
+//   lib/walk.js           every file under a folder
+//   lib/closure.js        what a set of modules runs on, all the way down
+//   lib/layers.js         the two layers as a root gives them: its modules,
+//                         a modules/ folder's, the copy filters, its
+//                         platforms
 //   lib/generic.js        the generic layer, the builder's base layer of a
 //                         package, and a package's folder diffed against the
 //                         builder package's over it

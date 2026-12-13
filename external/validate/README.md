@@ -1,6 +1,6 @@
 # validate
 
-A bundle checked against what it was built from, a root's folders: our modules, the third-party code, their licences.
+A bundle checked against what it was built from, a root's folders: the modules, the third-party code, their licences.
 
 File by file, against the root's folders: no git needed, a root of
 clones or a workspace alike. Its release is `diff`'s.
@@ -21,10 +21,11 @@ clones or a workspace alike. Its release is `diff`'s.
 What it found, said: `Valid: <bundle> holds what it was built from in
 <root>.`, then a line each, counted:
 
-- **Our modules**: each in the bundle, `/modules/<org>/<module>/`,
+- **The modules**: each in the bundle, `/modules/<org>/<module>/`,
   against its folder in the root, one of its workspaces; what is not the
-  repository's left out, as a package's copy leaves it out, and links
-  and `*.bare` files, as the bundle leaves them.
+  repository's left out, as a package's copy leaves it out
+  (`skipModule`), and links and `*.bare` files, as the bundle leaves
+  them.
 - **The third-party files**: each against the root's `node_modules/`,
   an omitted module's stub left out, the package's `assemble.omit` over
   the root's.

@@ -3,18 +3,19 @@
 import { readFileSync, readdirSync, lstatSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
 import Bundle from 'bare-bundle'
-import { oursOf, walk, skipOurs } from 'base-engineering-platform'
+import { walk } from '../../lib/walk.js'
+import { modulesOf, skipModule } from '../../lib/layers.js'
 import { isLicence, thirdPartyOf } from '../../package-bundle.js'
 import { answered } from '../compare/index.js'
 
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
 const same = (path, bytes) => existsSync(path) && Buffer.compare(readFileSync(path), bytes) === 0
 
-// Each of our modules in the bundle (/modules/<org>/<module>/) against its
-// folder in the root, file by file: what is not the repository's left out
-// (skipOurs), links and *.bare too, as the bundle leaves them. -> { count,
-// problems }, a problem a line.
-function ours (b, root) {
+// Each module in the bundle (/modules/<org>/<module>/) against its folder
+// in the root, file by file: what is not the repository's left out
+// (skipModule), links and *.bare too, as the bundle leaves them. -> {
+// count, problems }, a problem a line.
+function modules (b, root) {
   const inBundle = new Map()
   for (const k of Object.keys(b.files)) {
     const m = /^\/modules\/([^/]+)\/([^/]+)\/(.+)$/.exec(k)
@@ -23,13 +24,13 @@ function ours (b, root) {
     if (!inBundle.has(mod)) inBundle.set(mod, new Set())
     inBundle.get(mod).add(m[3])
   }
-  const dirs = new Map([...oursOf(root).values()].map(m => [m.path, m.dir]))
+  const dirs = new Map([...modulesOf(root).values()].map(m => [m.path, m.dir]))
   const problems = []
   for (const [mod, have] of [...inBundle].sort(([x], [y]) => x < y ? -1 : 1)) {
     const at = f => `/modules/${mod}/${f}`
     const dir = dirs.get(mod)
     if (!dir) { problems.push(`/modules/${mod}/: not one of the root's modules.`); continue }
-    const files = walk(dir, { skip: skipOurs }).filter(f => f.link === undefined && !f.path.endsWith('.bare')).map(f => f.path)
+    const files = walk(dir, { skip: skipModule }).filter(f => f.link === undefined && !f.path.endsWith('.bare')).map(f => f.path)
     const there = new Set(files)
     for (const f of files) if (!have.has(f)) problems.push(`${at(f)}: missing from the bundle.`)
     for (const f of [...have].sort()) {
@@ -73,13 +74,13 @@ export async function validate (exec, { args, flags }) {
   const { root } = flags
   if (!file || typeof root !== 'string') throw new Error('usage: validate <bundle> --root=<folder>')
   const b = await exec.step('read', `Read ${file}.`, () => Bundle.from(readFileSync(file)))
-  const o = await exec.step('modules', r => `${r.count} modules of ours, ${r.problems.length} differences.`, () => ours(b, root))
+  const o = await exec.step('modules', r => `${r.count} modules, ${r.problems.length} differences.`, () => modules(b, root))
   const t = await exec.step('third-party', r => `${r.files} third-party files, ${r.licences} licence files, ${r.problems.length} differences.`, () => third(b, root))
   const problems = [...o.problems, ...t.problems]
   if (problems.length) throw new Error([`Not valid: ${file} against ${root}, ${problems.length} ${problems.length === 1 ? 'difference' : 'differences'}.`, ...problems].join('\n'))
   return answered(exec, 'valid', [
     `Valid: ${file} holds what it was built from in ${root}.`,
-    `Our modules: ${o.count}, each file as in its folder there.`,
+    `Modules: ${o.count}, each file as in its folder there.`,
     `Third-party files: ${t.files}, each as in its node_modules/.`,
     `Licence files: ${t.licences}, across ${t.modules} third-party modules, each in the bundle.`
   ].join('\n'))

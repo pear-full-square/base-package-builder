@@ -65,7 +65,7 @@ test('thirdPartyOf: a bundle\'s file, its third-party module; a nested node_modu
   t.is(thirdPartyOf('/modules/node_modules/@s/b/lib/x.js'), '@s/b', 'a scoped name')
   t.is(thirdPartyOf('/modules/node_modules/a/node_modules/n/index.js'), 'a/node_modules/n', 'nested: its own module')
   t.is(thirdPartyOf('/modules/node_modules/a/node_modules/@s/b/index.js'), 'a/node_modules/@s/b', 'nested and scoped')
-  t.is(thirdPartyOf('/modules/pear-full-square/m/index.js'), null, 'one of ours: none')
+  t.is(thirdPartyOf('/modules/pear-full-square/m/index.js'), null, 'a module: none')
   t.is(thirdPartyOf('/run.js'), null, 'the package\'s own: none')
 })
 
