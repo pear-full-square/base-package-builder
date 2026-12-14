@@ -1,12 +1,11 @@
 // lib/layers.js: the two layers as a root gives them, on stand-in roots
 // (stand-in.js): its modules (its workspaces, one not there; a modules/
 // folder's), the copy
-// filters, and its platforms (its package.json's assemble.platforms;
-// base-engineering-platform's where it has none). Removed after.
+// filters, and its platforms (its package.json's assemble.platforms).
+// Removed after.
 import test, { hook } from 'brittle'
 import { rmSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { PLATFORMS } from 'base-engineering-platform'
 import { modulesOf, modulesIn, skipModule, skipThirdParty, platformsOf } from '../lib/layers.js'
 import { standIn, put } from './stand-in.js'
 
@@ -19,14 +18,14 @@ put(m, 'an-org/amod/package.json', { name: 'amod' })
 put(m, 'an-org/bare/package.json', {})
 put(m, 'an-org/none/index.js', '')
 put(m, 'node_modules/dep/package.json', { name: 'dep' })
-const fallback = join(root, 'fallback')
-put(fallback, 'package.json', { workspaces: [], assemble: { omit: ['x'] } })
+const empty = join(root, 'empty')
+put(empty, 'package.json', { workspaces: [] })
 
 test('modulesOf: the root\'s workspaces with a package.json, by the name they are imported by, else their folder\'s', (t) => {
   const modules = modulesOf(root)
   t.alike([...modules.keys()], ['by-name', 'unnamed'])
   t.alike(modules.get('by-name'), { path: 'an-org/named', dir: join(root, 'an-org', 'named') })
-  t.is(modulesOf(fallback).size, 0, 'no workspaces: none')
+  t.is(modulesOf(empty).size, 0, 'no workspaces: none')
 })
 
 test('modulesIn: the <org>/<module> folders with a package.json, by name, else their folder\'s; node_modules/ not among them', (t) => {
@@ -47,9 +46,8 @@ test('skipThirdParty: its tests and .bin left out, the prebuilds of the platform
   for (const [r, base] of [['prebuilds/os-a', 'os-a'], ['prebuilds', 'prebuilds'], ['os-b', 'os-b'], ['index.js', 'index.js']]) t.absent(skip(r, base), `${r}: kept`)
 })
 
-test('platformsOf: the root\'s assemble.platforms; where it has none, base-engineering-platform\'s', (t) => {
+test('platformsOf: the root\'s assemble.platforms', (t) => {
   t.alike(platformsOf(root), ['os-a', 'os-b'], 'the root\'s')
-  t.alike(platformsOf(fallback), PLATFORMS, 'none in its assemble: the module\'s')
 })
 
 hook('removed', () => rmSync(root, { recursive: true, force: true }))

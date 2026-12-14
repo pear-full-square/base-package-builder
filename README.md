@@ -153,8 +153,7 @@ does; what is neither a module nor there reported, not guessed.
 - **`skipThirdParty(platforms)`**: what of third-party code is not: its
   tests, `.bin`, the prebuilds of other platforms.
 - **`platformsOf(root)`**: the platforms a package is built for, its
-  `package.json`'s `assemble.platforms`, given by the task layer; where
-  it has none, `base-engineering-platform`'s `PLATFORMS`.
+  `package.json`'s `assemble.platforms`, given by the task layer.
 
 ## generic.js
 
@@ -181,8 +180,8 @@ layer; checked by `disjoint`.
   the same in every package), the sets `validate.json`,
   `validate-in-situ.json`, `full.json`, naming the generic tests only;
   the generic tests, `test/generic/`; `test-reports/README.md`; the
-  carried modules, `base-package-builder`, `base-engineering-platform`,
-  `mrepo-base-info`, `pkgm-base-check`.
+  carried modules, `base-package-builder`, `mrepo-base-info`,
+  `pkgm-base-check`.
 - **The builder's generated output, written, never edited**: `main.js`
   (its generated records in it), `test-reports/`' reports, `modules/`
   assembled, `modules/README.md`, `third-party.json`.

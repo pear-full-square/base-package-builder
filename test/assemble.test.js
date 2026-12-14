@@ -11,13 +11,13 @@ import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
 import { walk } from '../lib/walk.js'
-import { standIn, put } from './stand-in.js'
+import { standIn, put, platform } from './stand-in.js'
 
 const mod = join(dirname(fileURLToPath(import.meta.url)), '..')
 const { root } = standIn('assemble-')
 const m = join(root, 'pear-full-square', 'm')
 const pkg = join(root, 'stand-in')
-put(root, 'package.json', { workspaces: ['pear-full-square/m'] })
+put(root, 'package.json', { workspaces: ['pear-full-square/m'], assemble: { platforms: [platform] } })
 put(m, 'package.json', { name: 'm', type: 'module', main: 'index.js', status: 'active', pending: ['an issue'] })
 put(m, 'index.js', "import fs from 'bare-fs'\nexport default fs\n")
 put(m, 'README.md', '# m\n')

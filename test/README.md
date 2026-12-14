@@ -63,7 +63,7 @@ The tests of base-package-builder, a section per file, each test by its name.
 - modulesIn: the <org>/<module> folders with a package.json, by name, else their folder's; node_modules/ not among them
 - skipModule: its git store and node_modules/ anywhere; a record/ and a log at its top only
 - skipThirdParty: its tests and .bin left out, the prebuilds of the platforms given only
-- platformsOf: the root's assemble.platforms; where it has none, base-engineering-platform's
+- platformsOf: the root's assemble.platforms
 
 ## `licences.test.js`
 
@@ -75,8 +75,7 @@ The tests of base-package-builder, a section per file, each test by its name.
 ## `platforms.test.js`
 
 - assembled for the root's platforms: the prebuilds kept, the runtimes made executable, third-party.json and the README naming them; the package's own not read
-- assembled where the root has none: base-engineering-platform's
-- bundled for the root's platforms, the module's where it has none, the hosts given over both
+- bundled for the root's platforms, the hosts given over them
 - the package's organisation its folder's, none given; given, the one given
 
 ## `summary.test.js`

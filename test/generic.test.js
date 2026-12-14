@@ -41,7 +41,7 @@ const builder = pkg('base-package-builder', ['pre-release', 'handlers'])
 
 test('the generic layer\'s list: its paths, the generic tests, the modules; on it or not', (t) => {
   t.alike(LAYER, ['LICENSE', 'test/README.md', 'test/run.js', 'test/validate.json', 'test/validate-in-situ.json', 'test/full.json', 'test/generic/', 'test-reports/README.md', ...MODULES.map(m => `modules/${m}/`)], 'its paths: the licence, the test pages, runner and sets, the generic tests, the reports\' page, the carried modules')
-  t.alike(MODULES, ['pear-full-square/base-package-builder', 'pear-full-square/base-engineering-platform', 'pear-full-square/mrepo-base-info', 'pear-full-square/pkgm-base-check'], 'the carried modules')
+  t.alike(MODULES, ['pear-full-square/base-package-builder', 'pear-full-square/mrepo-base-info', 'pear-full-square/pkgm-base-check'], 'the carried modules')
   t.alike(GENERIC, ['info', 'code', 'mrepo', 'package', 'modules', 'info-in-situ', 'mrepo-in-situ'], 'the generic tests')
   t.ok(onGeneric('test/generic/info/run.js') && onGeneric('modules/pear-full-square/pkgm-base-check/index.js') && onGeneric('LICENSE'), 'a path of it, and below a folder of it: the generic layer\'s')
   t.absent(onGeneric('test/specific/own/run.js') || onGeneric('README.md') || onGeneric('package.json') || onGeneric('main.js') || onGeneric('modules/pear-full-square/other/index.js'), 'the specific layer, the generated, another module: not the generic layer\'s')
