@@ -44,7 +44,9 @@ The tests of base-package-builder, a section per file, each test by its name.
 - the one output structure: a message and its attachments; a throw not ok, exit 1, its message the error's; a dry run the record
 - a test record: its units each its own process, their lines on standard error, its report attached, its names in the form called
 - bundle/deploy: the structure last, its steps on standard error; refused without deploy.js or a folder
-- imported: run() returns the structure, never throws for a record, a test that cannot run its units neither, a target neither a record nor a / form refused, an unknown / form thrown as before; no handler loaded until called; the caller's exec as given
+- imported: run() returns the structure, never throws for a record, a test that cannot run its units neither, a target neither a record nor a / form refused, an unknown / form thrown as before; no handler loaded until called; the caller's exec wrapped, its log and step kept, run added
+- a record declaring dryRun: --dry-run passed on, its handler called with dryRun in its form; without it false; a record without it the record said, nothing run
+- exec.run(words): another record requested as on the command line, what it says returned; its entries under the outer target, the nested target inside the event; --log refused; a / form refused; the outer dry run carried in
 - a documentation package: no records; bundle/ a dry run answers none, any other bundle/... refused, imported and on the command line; on the command line anything else nothing, as before
 - bundled: bare <bundle> /deploy <folder>, from the bundle
 - the split layout: the generic tests in test/generic/, its own in test/specific/ named in no set, each by its name; validate and full taking its own, one in situ validate-in-situ

@@ -80,6 +80,10 @@ put(pkg, 'modules/fixture/handlers-mod/index.js', [
   "export { plain } from './more.js'",
   "export async function stepfails (exec) { await exec.step('work', 'Working.', async () => { throw new Error('it broke') }) }",
   "export async function logs (exec) { const n = await exec.step('count', r => `${r} counted.`, () => 3); exec.log('info', 'done', `Done: ${n}.`); exec.log('debug', 'detail', 'a detail'); return `Counted ${n}.` }",
+  "export async function careful (exec, form) { exec.log('info', 'careful', form.dryRun ? 'would write' : 'wrote'); return JSON.stringify(form) }",
+  "export async function asks (exec, { args }) { exec.log('info', 'asking', args.join(' ')); const r = await exec.run(args); return { message: `It said: ${r.message}`, attachments: r.attachments } }",
+  "export async function asksLine (exec, { args }) { return exec.run(args.join(' ')) }",
+  "export async function cautious (exec, { args, dryRun }) { exec.log('info', 'cautious', dryRun ? 'a dry run' : 'a run'); const r = await exec.run(args); return r.message }",
   ''
 ].join('\n'))
 put(pkg, 'modules/fixture/handlers-mod/more.js', 'export const more = 1\nexport const starred = 2\nexport const plain = 3\n')
@@ -87,7 +91,11 @@ put(pkg, 'modules/fixture/handlers-mod/test/own.test.js', "import test from 'bri
 // Its records: a handler each, build true, runtime false; and one for the
 // runtime only, in a protocol of its own.
 const record = (protocol, action, fn, flags = { build: true, runtime: false }) => ({ protocol, action, handler: `fixture/handlers-mod/${fn}`, input: 'none', output: 'message', description: `The fixture's ${fn}.`, ...flags })
-for (const fn of ['echo', 'attaches', 'throws', 'other', 'logs', 'stepfails']) put(pkg, `handlers/bundle/${fn}.json`, record('bundle', fn, fn))
+for (const fn of ['echo', 'attaches', 'throws', 'other', 'logs', 'stepfails', 'asks']) put(pkg, `handlers/bundle/${fn}.json`, record('bundle', fn, fn))
+put(pkg, 'handlers/bundle/asks-line.json', record('bundle', 'asks-line', 'asksLine'))
+// One declaring a dry run of its handler's.
+put(pkg, 'handlers/bundle/careful.json', { ...record('bundle', 'careful', 'careful'), dryRun: true })
+put(pkg, 'handlers/bundle/cautious.json', { ...record('bundle', 'cautious', 'cautious'), dryRun: true })
 put(pkg, 'handlers/fix/runtime-only.json', record('fix', 'runtime-only', 'echo', { build: false, runtime: true }))
 // Its tests: one that passes, one that fails, one in situ; its sets. Each
 // takes brittle from the package's modules/node_modules, by path.
@@ -196,6 +204,7 @@ test('checked when written: a malformed record refused, named, nothing written',
     ['handlers/bundle/bad.json', drop('description'), /handlers\/bundle\/bad\.json: no description/, 'a field missing'],
     ['handlers/bundle/bad.json', { ...good, build: 'yes' }, /build and runtime, each true or false/, 'a flag not a boolean'],
     ['handlers/bundle/bad.json', { ...good, build: false, runtime: false }, /both flags false/, 'both flags false'],
+    ['handlers/bundle/bad.json', { ...good, dryRun: 'yes' }, /dryRun, true or false where stated/, 'dryRun stated, not a boolean'],
     ['handlers/bundle/bad.json', { ...good, handler: 'echo' }, /not <org>\/<module>\/<function>/, 'its handler not <org>/<module>/<function>'],
     ['handlers/bundle/bad.json', { ...good, action: 'other-name' }, /bundle\/other-name, not its file's/, 'its action not its file\'s'],
     ['handlers/fix/bad.json', good, /bundle\/bad, not its file's/, 'its protocol not its file\'s'],
@@ -380,14 +389,14 @@ test('bundle/deploy: the structure last, its steps on standard error; refused wi
   t.absent(ranRun(r), 'run.js not run')
 })
 
-test('imported: run() returns the structure, never throws for a record, a test that cannot run its units neither, a target neither a record nor a / form refused, an unknown / form thrown as before; no handler loaded until called; the caller\'s exec as given', async (t) => {
+test('imported: run() returns the structure, never throws for a record, a test that cannot run its units neither, a target neither a record nor a / form refused, an unknown / form thrown as before; no handler loaded until called; the caller\'s exec wrapped, its log and step kept, run added', async (t) => {
   const { run } = await import(pathToFileURL(join(pkg, 'main.js')).href)
   t.absent(globalThis.handlersLoaded, 'imported: no handler loaded')
   const exec = standInExec()
   let a = await run('bundle/echo', { args: ['a'], flags: { k: 'v' }, exec })
   t.is(globalThis.handlersLoaded, 1, 'called: its module loaded')
   t.alike(JSON.parse(a.message), { protocol: 'bundle', action: 'echo', uri: ['.'], args: ['a'], flags: { k: 'v' } }, 'its form')
-  t.alike(exec.entries, [{ level: 'info', event: 'echoed', line: 'the form said' }], 'the caller\'s exec, as given')
+  t.alike(exec.entries, [{ level: 'info', event: 'echoed', line: 'the form said' }], 'the caller\'s exec wrapped: its log and step kept')
   a = await run('bundle/nope')
   t.alike([a.ok, a.refused], [false, true], 'no such record: returned, refused')
   a = await run('bundle/run')
@@ -418,6 +427,74 @@ test('imported: run() returns the structure, never throws for a record, a test t
   a = await run('fix/runtime-only', { exec: standInExec() })
   t.is(a.ok, true, 'HAICC_BUILD not set: run')
   if (had !== null) os.setEnv('HAICC_BUILD', had)
+})
+
+test('a record declaring dryRun: --dry-run passed on, its handler called with dryRun in its form; without it false; a record without it the record said, nothing run', async (t) => {
+  let r = await main(['bundle/careful', 'a', '--k=v', '--dry-run'])
+  t.is(r.code, 0, 'a dry run: exit 0')
+  t.alike(JSON.parse(answerOf(r).message), { protocol: 'bundle', action: 'careful', uri: ['.'], args: ['a'], flags: { k: 'v' }, dryRun: true }, 'its handler called, dryRun true in its form, --dry-run not a flag')
+  t.alike(r.err, ['info bundle.careful.careful: would write'], 'its handler\'s dry run')
+  r = await main(['bundle/careful', 'a'])
+  t.alike(JSON.parse(answerOf(r).message).dryRun, false, 'not a dry run: dryRun false in its form')
+  t.alike(r.err, ['info bundle.careful.careful: wrote'], 'its handler run')
+  r = await main(['bundle/echo', '--dry-run'])
+  t.alike([r.code, answerOf(r).message, r.err], [0, 'Dry run: bundle/echo, nothing run.', []], 'a record without it: as before, the record said, nothing run')
+  const { run } = await import(pathToFileURL(join(pkg, 'main.js')).href)
+  const exec = standInExec()
+  const a = await run('bundle/careful', { dryRun: true, exec })
+  t.is(JSON.parse(a.message).dryRun, true, 'imported, run()\'s dryRun: passed on')
+  t.alike(exec.entries, [{ level: 'info', event: 'careful', line: 'would write' }], 'the caller\'s exec')
+  const value = answerOf(await main(['bundle/careful', '--dry-run'])).attachments
+  t.alike(value, [], 'its answer its handler\'s, no targets attachment')
+})
+
+test('exec.run(words): another record requested as on the command line, what it says returned; its entries under the outer target, the nested target inside the event; --log refused; a / form refused; the outer dry run carried in', async (t) => {
+  let r = await main(['bundle/asks', 'bundle/logs'])
+  t.is(r.code, 0, 'exit 0')
+  t.alike(answerOf(r), { target: 'bundle/asks', ok: true, message: 'It said: Counted 3.', attachments: [] }, 'what it said, { message, attachments }')
+  t.alike(r.err, ['info bundle.asks.asking: bundle/logs', 'info bundle.asks.bundle/logs.done: Done: 3.'], 'the command line\'s exec: the nested target inside the event')
+  r = await main(['bundle/asks', 'bundle/attaches'])
+  t.alike(answerOf(r).attachments, [{ name: 'one', type: 'number', value: 1 }], 'its attachments')
+  const { run } = await import(pathToFileURL(join(pkg, 'main.js')).href)
+  // an importer's exec as CPI's action.js gives it: log and step only, another member refused
+  const inner = standInExec()
+  const exec = new Proxy({ log: inner.log, step: inner.step }, {
+    get (given, k) {
+      if (typeof k !== 'string' || k === 'then' || k in given) return given[k]
+      throw new Error(`exec.${k}: not given here`)
+    }
+  })
+  let a = await run('bundle/asks', { args: ['bundle/asks', 'bundle/logs'], exec })
+  t.alike([a.ok, a.message], [true, 'It said: It said: Counted 3.'], 'the importer\'s exec wrapped, run added; a request inside a request')
+  t.alike(inner.entries.map(e => [e.level, e.event]), [['info', 'asking'], ['info', 'bundle/asks.asking'], ['verbose', 'bundle/asks.bundle/logs.count'], ['info', 'bundle/asks.bundle/logs.done'], ['debug', 'bundle/asks.bundle/logs.detail']], 'each entry through the importer\'s log and step, the targets inside the event')
+  inner.entries.length = 0
+  a = await run('bundle/asks', { args: ['bundle/careful', 'x', '--dry-run', '--k=v'], exec })
+  t.alike(JSON.parse(a.message.slice('It said: '.length)), { protocol: 'bundle', action: 'careful', uri: ['.'], args: ['x'], flags: { k: 'v' }, dryRun: true }, 'its words parsed as on the command line, --dry-run passed on')
+  a = await run('bundle/asks', { args: ['bundle/echo', '--dry-run'], exec })
+  t.alike([a.message, a.attachments[0].name], ['It said: Dry run: bundle/echo, nothing run.', 'targets'], 'a record without dryRun: the record said, nothing run')
+  a = await run('bundle/asks', { args: ['bundle/throws'], exec })
+  t.alike([a.ok, a.message], [false, 'the handler failed'], 'its failure thrown, the outer not ok, its message the error\'s')
+  a = await run('bundle/asks', { args: ['bundle/nope'], exec })
+  t.alike([a.ok, a.message.startsWith('Refused: no such record, bundle/nope')], [false, true], 'a refusal thrown')
+  a = await run('bundle/asks', { args: ['/run'], exec })
+  t.alike([a.ok, a.message], [false, 'exec.run: /run, not a record: a request reaches a record only, <protocol>/<action>'], 'a / form: not a record, thrown, said so')
+  a = await run('bundle/asks', { args: ['bundle/logs', '--log=debug'], exec })
+  t.alike([a.ok, a.message], [false, 'exec.run: bundle/logs, --log refused: a request inside another logs at the outer exec\'s level'], '--log in its words: refused, thrown, the level the outer exec\'s')
+  a = await run('bundle/asks', { args: ['bundle/other'], exec })
+  t.alike([a.ok, a.message], [false, 'exec.find: not given here'], 'another member: the importer\'s exec, as given')
+  a = await run('bundle/asks-line', { args: ['bundle/logs'], exec })
+  t.alike([a.ok, a.message.startsWith('exec.run(words): its words an array')], [false, true], 'a line, not its words: thrown')
+  // the outer request's dry run carried into its requests
+  inner.entries.length = 0
+  a = await run('bundle/cautious', { args: ['bundle/careful', 'x'], dryRun: true, exec })
+  t.is(JSON.parse(a.message).dryRun, true, 'an outer dry run: a nested record declaring dryRun given it, no --dry-run in its words')
+  t.ok(inner.entries.some(e => e.event === 'bundle/careful.careful' && e.line === 'would write'), 'its handler\'s dry run')
+  inner.entries.length = 0
+  a = await run('bundle/cautious', { args: ['bundle/echo', 'x'], dryRun: true, exec })
+  t.alike([a.ok, a.message], [true, 'Dry run: bundle/echo, nothing run.'], 'an outer dry run: a nested record without dryRun, the record said')
+  t.absent(inner.entries.some(e => e.event.includes('echoed')), 'never run')
+  a = await run('bundle/cautious', { args: ['bundle/careful', 'x'], exec })
+  t.is(JSON.parse(a.message).dryRun, false, 'no outer dry run: none carried')
 })
 
 test('a documentation package: no records; bundle/ a dry run answers none, any other bundle/... refused, imported and on the command line; on the command line anything else nothing, as before', async (t) => {

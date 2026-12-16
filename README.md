@@ -96,8 +96,9 @@ mapping and what it has (`writeDispatcher(folder)`); the specification:
 `base-docs-package`, "Handler mapping".
 
 - **The records checked when written** (`checkRecords(folder,
-  moduleOf)`, `refusedLine`): each file's fields, its path against its
-  protocol and action, the reserved names, the handler's module carried
+  moduleOf)`, `refusedLine`): each file's fields, `dryRun` a boolean
+  where stated, its path against its protocol and action, the reserved
+  names, the handler's module carried
   and its function exported by its own name (`bare-module-lexer`, read
   synchronously; a re-export not counted); one refused, nothing
   written.
@@ -114,6 +115,18 @@ mapping and what it has (`writeDispatcher(folder)`); the specification:
   a literal path; `HAICC_BUILD` read at each run; a test record each
   unit its own process, by its `/test/...` form; `/run` and
   `bundle/run` taken off before `run.js` runs.
+- **A handler's exec**: the one given, the caller's or the command
+  line's, wrapped (`withRun`), its `log` and `step` kept, `run(words)`
+  added: the bundle's own dispatch of a record, its words as on the
+  command line (a `/` form, a line, `--log` thrown: the level the outer
+  exec's); a request inside it through `nested`, its entries under the
+  outer target, the nested target inside the event, no `answered` entry
+  (the boundary's, the outer request's).
+- **A record declaring `dryRun`**: `--dry-run`, or `run()`'s `dryRun`,
+  passed on to its handler, `dryRun` in its form; any other record's
+  dry run the record said, as before; the outer request's dry run
+  carried into each request its handler makes, the dispatcher's
+  guarantee.
 - **A documentation package's** `main.js`: a stub with no modules.
 
 ## report.js
