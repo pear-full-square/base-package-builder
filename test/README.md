@@ -78,6 +78,10 @@ The tests of base-package-builder, a section per file, each test by its name.
 - bundled for the root's platforms, the hosts given over them
 - the package's organisation its folder's, none given; given, the one given
 
+## `record.test.js`
+
+- third-party.json: each its name, licence and where from (npm, an alias's real package, github:<org>/<repo>); no version, commit or integrity, no lockfile read
+
 ## `summary.test.js`
 
 - summary: each failure a record, its test and its failed asserts with their actual and expected

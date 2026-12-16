@@ -2,7 +2,7 @@
 // "What a package is": modules/ once, at the package's top): from the
 // modules its package.json names (`modules`), what they run on, all the way
 // down (lib/closure.js), from a root (its package.json's workspaces, its
-// node_modules, its lockfile, its assemble options):
+// node_modules, its assemble options):
 //   <package>/modules/<org>/<module>/   the modules, each its repository as
 //                                       is (committed)
 //   <package>/modules/node_modules/     the third-party code, links to the
@@ -10,8 +10,11 @@
 //                                       node_modules is ignored; written
 //                                       with the package)
 //   <package>/modules/third-party.json  the record: the platforms, the
-//                                       omitted, and each, its version,
-//                                       licence, integrity, where from
+//                                       omitted, and each, its name,
+//                                       licence and where from (resolved:
+//                                       npm, an alias's real package by
+//                                       name, or github:<org>/<repo>); no
+//                                       version, commit or integrity
 // What was there is replaced. Its dispatcher written last (lib/dispatcher.js);
 // its handler mapping checked first, against the modules it will carry
 // from the root: a malformed record refused, nothing written.
@@ -27,7 +30,7 @@ import process from 'bare-process'
 import { readFileSync, writeFileSync, existsSync, mkdirSync, symlinkSync, chmodSync, rmSync, readdirSync, statSync } from 'bare-fs'
 import { join, dirname, resolve, relative } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
-import { closure } from './lib/closure.js'
+import { closure, KINDS } from './lib/closure.js'
 import { modulesOf, skipModule, skipThirdParty, platformsOf } from './lib/layers.js'
 import { copy } from './lib/copy.js'
 import { writeDispatcher, checkRecords, refusedLine } from './lib/dispatcher.js'
@@ -114,11 +117,21 @@ export function assemble ({ args, print, printError }) {
     const rt = join(out, 'node_modules', `bare-runtime-${p}`, 'bin', 'bare')
     if (existsSync(rt)) chmodSync(rt, 0o755)
   }
-  const lock = existsSync(join(dev, 'package-lock.json')) ? readJson(join(dev, 'package-lock.json')) : { packages: {} }
+  // The record: each third-party module its name, its licence (the
+  // installed copy's) and where from: a direct dependency's from the
+  // spec a carried module declares (github:<org>/<repo>, its #<commit> not
+  // recorded), an alias's its real package, the installed copy's name
+  // where it differs from the entry's; npm otherwise. No lockfile read.
+  const declared = new Map()
+  for (const p of set.modules) {
+    const mj = readJson(join(byPath.get(p).dir, 'package.json'))
+    for (const k of KINDS) for (const [n, v] of Object.entries(mj[k] || {})) if (!declared.has(n)) declared.set(n, String(v))
+  }
   const record = set.thirdParty.map(t => {
-    const e = lock.packages[`node_modules/${t}`] || {}
     const pj = readJson(join(dev, 'node_modules', t, 'package.json'))
-    return { name: t, version: pj.version, license: pj.license || e.license || null, resolved: e.resolved || null, integrity: e.integrity || null }
+    const spec = declared.get(t) || ''
+    const resolved = spec.startsWith('github:') ? spec.split('#')[0] : pj.name && pj.name !== t ? pj.name : 'npm'
+    return { name: t, license: pj.license || null, resolved }
   })
   writeFileSync(join(out, 'third-party.json'), JSON.stringify({ platforms, omitted: omit, modules: record }, null, 2) + '\n')
   // Its README: a menu, a link to each module (READMEs cascade:
@@ -132,7 +145,7 @@ export function assemble ({ args, print, printError }) {
     'Assembled from the modules `package.json` names, all the way down; never',
     'edited by hand. Each module carries its own tests, run by the package\'s',
     `modules test, \`bundle/test/modules\`. The third-party code: \`node_modules/\`, ${record.length}`,
-    `modules for ${platforms.join(', ')}, each with its version, licence and source in`,
+    `modules for ${platforms.join(', ')}, each with its licence and where from in`,
     '`third-party.json`. The modules find each other by name through',
     '`node_modules/`, links.',
     '',

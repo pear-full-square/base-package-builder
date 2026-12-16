@@ -25,8 +25,13 @@ A package's `modules/` written from the modules its `package.json` names
 modules, each its repository as is, the third-party code they use, for
 the root's platforms (`platformsOf`), and the root's aliases they
 import, links to the modules by name, `third-party.json`, a `README.md`
-linking each module; then its dispatcher. The handler records checked
-first: one refused, nothing replaced. What was there is replaced.
+linking each module; then its dispatcher. `third-party.json`: the
+platforms, the omitted, and each third-party module its `name`,
+`license` (its installed copy's) and `resolved`, where from: a carried
+module's declared `github:<org>/<repo>` (its commit not recorded), an
+alias's real package by name (the installed copy's, where it differs),
+or `npm`; no version, commit or integrity, no lockfile read. The
+handler records checked first: one refused, nothing replaced. What was there is replaced.
 
 ```sh
 bare package-assemble.js <package folder> [--root=<folder>]
@@ -136,7 +141,8 @@ a copy and `validate` go by.
 (`closure({ modules, third, start, also, omit })` -> `{ modules,
 thirdParty, missing }`): the modules they use, by name or by a relative
 path, and the third-party code they and those use, resolved as Node
-does; what is neither a module nor there reported, not guessed.
+does; what is neither a module nor there reported, not guessed. `KINDS`:
+the kinds of dependency a `package.json` declares.
 
 ## layers.js
 
