@@ -4,7 +4,7 @@
 // kept off this output); when its test report (test-reports/full.json)
 // names the bundle's content and passed, it is current and nothing is run.
 // Else its full set is run from the bundle, a process with the Bare
-// running (bundle/test/full, a standalone run: HAICC_BUILD set, here and in
+// running (bundle/test full, a standalone run: HAICC_BUILD set, here and in
 // its environment; SOURCES the sources folder; its unit lines on standard
 // error, its answer the last line of standard output, the result its
 // report attachment), the report written (passed or not; full.json, and
@@ -69,14 +69,14 @@ export async function preRelease ({ args, print, printError }) {
     if (force || statusOf(folder, entry.content) !== 'current') {
       // the full set, from the bundle, each unit its own process: its answer the last line, the result its report
       const env = { ...Object.fromEntries(Object.keys(process.env).map(k => [k, process.env[k]])), SOURCES: out, HAICC_BUILD: os.getEnv('HAICC_BUILD') }
-      const ran = spawnSync(os.execPath(), [join(out, entry.file), 'bundle/test/full'], { stdio: ['ignore', 'pipe', 'inherit'], env })
+      const ran = spawnSync(os.execPath(), [join(out, entry.file), 'bundle/test', 'full'], { stdio: ['ignore', 'pipe', 'inherit'], env })
       let answer = null
       // catch: no answer line (the run broke off): none
       try { answer = JSON.parse(ran.stdout.toString().trim().split('\n').at(-1)) } catch { answer = null }
       const reported = answer?.attachments?.find(a => a.name === 'report')?.value ?? null
       // no report (refused, its units not run, the run broken off): not passed, no units, why said
       const result = reported ?? { ok: false, units: [] }
-      if (!reported) printError(`${name}: bundle/test/full: ${answer?.message ?? 'no answer: the run broke off'}`)
+      if (!reported) printError(`${name}: bundle/test full: ${answer?.message ?? 'no answer: the run broke off'}`)
       mkdirSync(join(folder, 'test-reports'), { recursive: true })
       const r = { package: name, content: entry.content, bare: Bare.version, date: new Date().toISOString(), set: 'full', ok: result.ok === true, units: result.units ?? [] }
       writeFileSync(join(folder, REPORT), JSON.stringify(r, null, 2) + '\n')

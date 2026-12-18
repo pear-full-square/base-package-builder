@@ -8,8 +8,8 @@ import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'bare-fs'
 import { join } from 'bare-path'
 import os from 'bare-os'
 import Bundle from 'bare-bundle'
-import { diff, contentOf } from '../index.js'
-import { standInExec } from './stand-in.js'
+import { diff, contentOf } from '../../index.js'
+import { standInExec } from '../stand-in.js'
 
 const dir = mkdtempSync(join(os.tmpdir(), 'diff-'))
 const build = join(dir, 'build')

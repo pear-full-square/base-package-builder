@@ -8,8 +8,8 @@ import { mkdirSync, mkdtempSync, symlinkSync, rmSync, writeFileSync } from 'bare
 import { join } from 'bare-path'
 import { pathToFileURL } from 'bare-url'
 import os from 'bare-os'
-import { writeDispatcher } from '../index.js'
-import { nodeModules } from './stand-in.js'
+import { writeDispatcher } from '../../index.js'
+import { nodeModules } from '../stand-in.js'
 
 const top = mkdtempSync(join(os.tmpdir(), 'summary-'))
 writeFileSync(join(top, 'package.json'), JSON.stringify({ type: 'module' }) + '\n')

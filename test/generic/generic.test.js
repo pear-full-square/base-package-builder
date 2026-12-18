@@ -5,8 +5,8 @@
 import test, { hook } from 'brittle'
 import { rmSync, readFileSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { LAYER, GENERIC, MODULES, onGeneric, genericOf, ownOf, disjoint, writeDispatcher } from '../index.js'
-import { standIn, put } from './stand-in.js'
+import { LAYER, GENERIC, MODULES, onGeneric, genericOf, ownOf, disjoint, writeDispatcher } from '../../index.js'
+import { standIn, put } from '../stand-in.js'
 
 const { root } = standIn('generic-')
 

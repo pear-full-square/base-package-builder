@@ -16,11 +16,11 @@ import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
-import { bundlePackage } from '../index.js'
-import { walk } from '../lib/walk.js'
-import { standIn, put, platform } from './stand-in.js'
+import { bundlePackage } from '../../index.js'
+import { walk } from '../../lib/walk.js'
+import { standIn, put, platform } from '../stand-in.js'
 
-const mod = join(dirname(fileURLToPath(import.meta.url)), '..')
+const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const run = (args, cwd = mod) => spawnSync(os.execPath(), args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
 // The stand-in list of platforms: the running one and another.

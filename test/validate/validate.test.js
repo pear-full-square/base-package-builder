@@ -8,8 +8,8 @@ import test, { hook } from 'brittle'
 import { writeFileSync, rmSync, symlinkSync } from 'bare-fs'
 import { join } from 'bare-path'
 import Bundle from 'bare-bundle'
-import { validate } from '../index.js'
-import { standIn, put, standInExec } from './stand-in.js'
+import { validate } from '../../index.js'
+import { standIn, put, standInExec } from '../stand-in.js'
 
 // The stand-in root's node_modules is replaced by one of its own here.
 const { root } = standIn('validate-')

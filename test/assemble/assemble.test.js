@@ -10,10 +10,10 @@ import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
-import { walk } from '../lib/walk.js'
-import { standIn, put, platform } from './stand-in.js'
+import { walk } from '../../lib/walk.js'
+import { standIn, put, platform } from '../stand-in.js'
 
-const mod = join(dirname(fileURLToPath(import.meta.url)), '..')
+const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { root } = standIn('assemble-')
 const m = join(root, 'pear-full-square', 'm')
 const pkg = join(root, 'stand-in')

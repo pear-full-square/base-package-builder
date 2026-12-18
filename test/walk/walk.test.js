@@ -4,8 +4,8 @@
 import test, { hook } from 'brittle'
 import { rmSync, symlinkSync, chmodSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { walk } from '../lib/walk.js'
-import { standIn, put } from './stand-in.js'
+import { walk } from '../../lib/walk.js'
+import { standIn, put } from '../stand-in.js'
 
 const { root } = standIn('walk-')
 const dir = join(root, 'folder')

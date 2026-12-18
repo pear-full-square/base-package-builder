@@ -2,39 +2,24 @@
 
 Two bundles compared file by file: what the second adds, removes and changes against the first.
 
-Their test reports left out, as a bundle's content leaves them out; and
-whether their resolutions and their addons differ. It reads the two
-bundle files only.
+## Request
 
-## Signature
+- **Form**: `bundle/compare <bundle> <bundle>`.
+- **Function**: `compare(exec, { args })`.
 
-`compare(exec, { args })`: requested as `bundle/compare <bundle>
-<bundle>`.
+## Input
 
-## Arguments
+- **The two bundles**: the first and the second bundle file.
 
-- `args`: the two bundle files, the first and the second.
+## Output
 
-## Returns
-
-What it found, said: `Same: <second> holds what <first> holds, its test
-reports aside.`, or `Differs: <second> against <first>, its test reports
-aside.`, then a line a file, `Added: <path>`, `Removed: <path>`,
-`Changed: <path>`, and whether `The resolutions` and `The addons` differ
-or are the same. Its first line is logged at `info`.
-
-## Errors
-
-- A bundle not given: the usage.
-- A file that is not there, or not a bundle.
+- **Same or differs**: the second against the first, a line a file added, removed or changed.
+- **Resolutions and addons**: whether they differ.
+- **Reports aside**: the test reports are left out, as a bundle's content leaves them out.
 
 ## Also exported
 
-- `differences(a, b)`: two bundles read, what the second adds, removes
-  and changes against the first, its test reports left out: `{ added,
-  removed, changed, resolutions, addons }`, the last two whether they
-  differ.
-- `differ(d)`: whether those differences are any.
-- `said(d)`: those differences in lines, a fact a line.
-- `answered(exec, event, message)`: the message, its first line logged
-  at `info` under the event; each handler's answer.
+- **differences(a, b)**: what the second bundle adds, removes and changes against the first.
+- **differ(d)**: whether those differences are any.
+- **said(d)**: those differences in lines.
+- **answered(exec, event, message)**: the message, its first line logged at `info`.

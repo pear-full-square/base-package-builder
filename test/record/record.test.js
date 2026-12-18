@@ -11,9 +11,9 @@ import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
-import { standIn, put, platform } from './stand-in.js'
+import { standIn, put, platform } from '../stand-in.js'
 
-const mod = join(dirname(fileURLToPath(import.meta.url)), '..')
+const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
 
 const { root } = standIn('record-')
@@ -45,7 +45,7 @@ test('third-party.json: each its name, licence and where from (npm, an alias\'s 
     { name: 'old', license: null, resolved: 'npm' },
     { name: 'util', license: 'Apache-2.0', resolved: 'real-util' }
   ], 'declared at latest, at a version, below: npm; an alias, declared or the root\'s only: its real package; GitHub: its repository, the commit not recorded; the licence the installed copy\'s, the lockfile\'s not read')
-  t.ok(readFileSync(join(pkg, 'modules', 'README.md'), 'utf8').includes('each with its licence and where from in'), 'its README: licence and where from')
+  t.ok(readFileSync(join(pkg, 'modules', 'README.md'), 'utf8').includes('each recorded in `third-party.json`'), 'its README: the record named')
 })
 
 hook('removed', () => rmSync(root, { recursive: true, force: true }))

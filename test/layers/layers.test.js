@@ -6,8 +6,8 @@
 import test, { hook } from 'brittle'
 import { rmSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { modulesOf, modulesIn, skipModule, skipThirdParty, platformsOf } from '../lib/layers.js'
-import { standIn, put } from './stand-in.js'
+import { modulesOf, modulesIn, skipModule, skipThirdParty, platformsOf } from '../../lib/layers.js'
+import { standIn, put } from '../stand-in.js'
 
 const { root } = standIn('layers-')
 put(root, 'package.json', { workspaces: ['an-org/named', 'an-org/unnamed', 'an-org/gone'], assemble: { omit: ['x'], platforms: ['os-a', 'os-b'] } })

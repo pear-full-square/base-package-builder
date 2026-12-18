@@ -40,7 +40,7 @@
 // folder, out, org, root, hosts }) -> its manifest entry; bundle({ args,
 // print, printError }), the program, its exit code its answer (0 bundled, 2
 // no package folder given, or its handler mapping refused: a line on stderr
-// naming each record and what is wrong, nothing written); isLicence(name),
+// naming each entry and what is wrong, nothing written); isLicence(name),
 // thirdPartyOf(key): the licence
 // rule, shared with external/validate; orgOf(folder): a package's
 // organisation, shared with package-test.js.
@@ -54,7 +54,7 @@ import pack from 'bare-pack'
 import traverse from 'bare-module-traverse'
 import bundleId from 'bare-bundle-id'
 import { platformsOf } from './lib/layers.js'
-import { writeDispatcher, checkRecords, refusedLine } from './lib/dispatcher.js'
+import { writeDispatcher, checkMapping, refusedLine } from './lib/dispatcher.js'
 
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
@@ -192,7 +192,7 @@ export async function bundle ({ args, print, printError }) {
   const flag = (n, d) => args.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
   const root = resolve(flag('root', '.'))
   const hosts = flag('hosts', null)?.split(',').filter(Boolean) ?? platformsOf(root)
-  const { problems } = checkRecords(resolve(folder))
+  const { problems } = checkMapping(resolve(folder))
   if (problems.length) { printError(refusedLine(problems)); return 2 }
   const r = await bundlePackage({ folder: resolve(folder), out: resolve(flag('out', join(root, 'sources'))), org: flag('org'), root, hosts })
   print(JSON.stringify({ ...r, addons: r.addons.length }))

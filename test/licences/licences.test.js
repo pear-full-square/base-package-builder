@@ -13,11 +13,11 @@ import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
 import Bundle from 'bare-bundle'
-import { bundlePackage } from '../index.js'
-import { isLicence, thirdPartyOf } from '../package-bundle.js'
-import { standIn, put, platform } from './stand-in.js'
+import { bundlePackage } from '../../index.js'
+import { isLicence, thirdPartyOf } from '../../package-bundle.js'
+import { standIn, put, platform } from '../stand-in.js'
 
-const mod = join(dirname(fileURLToPath(import.meta.url)), '..')
+const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { root } = standIn('licences-')
 const pkg = join(root, 'stand-in')
 const nm = join(pkg, 'modules', 'node_modules')

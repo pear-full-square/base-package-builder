@@ -4,9 +4,9 @@
 import test, { hook } from 'brittle'
 import { rmSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { closure } from '../lib/closure.js'
-import { modulesIn } from '../lib/layers.js'
-import { standIn, put } from './stand-in.js'
+import { closure } from '../../lib/closure.js'
+import { modulesIn } from '../../lib/layers.js'
+import { standIn, put } from '../stand-in.js'
 
 // A package's modules/ in miniature: two modules (one using the other by
 // name, one by a relative path), a third one nothing uses, third-party code

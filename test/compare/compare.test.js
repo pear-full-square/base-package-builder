@@ -6,8 +6,8 @@ import { writeFileSync, mkdtempSync, rmSync } from 'bare-fs'
 import { join } from 'bare-path'
 import os from 'bare-os'
 import Bundle from 'bare-bundle'
-import { compare } from '../index.js'
-import { standInExec } from './stand-in.js'
+import { compare } from '../../index.js'
+import { standInExec } from '../stand-in.js'
 
 const dir = mkdtempSync(join(os.tmpdir(), 'compare-'))
 const addon = hash => ({ '.': { addon: { x64: `/../../addons/${hash}` } } })

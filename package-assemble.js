@@ -17,7 +17,7 @@
 //                                       version, commit or integrity
 // What was there is replaced. Its dispatcher written last (lib/dispatcher.js);
 // its handler mapping checked first, against the modules it will carry
-// from the root: a malformed record refused, nothing written.
+// from the root: a malformed entry refused, nothing written.
 //   bare package-assemble.js <package folder> [--root=<folder>]
 //     --root   the root the modules and the third-party code are taken
 //              from, and the platforms (lib/layers.js, platformsOf); the
@@ -25,7 +25,7 @@
 // One line of JSON: { modules, thirdParty, unresolved }. assemble({ args, print,
 // printError }), the program, is exported: its exit code its answer (0
 // assembled, 2 no package folder given, or its handler mapping refused: a
-// line on stderr naming each record and what is wrong).
+// line on stderr naming each entry and what is wrong).
 import process from 'bare-process'
 import { readFileSync, writeFileSync, existsSync, mkdirSync, symlinkSync, chmodSync, rmSync, readdirSync, statSync } from 'bare-fs'
 import { join, dirname, resolve, relative } from 'bare-path'
@@ -33,7 +33,7 @@ import { fileURLToPath } from 'bare-url'
 import { closure, KINDS } from './lib/closure.js'
 import { modulesOf, skipModule, skipThirdParty, platformsOf } from './lib/layers.js'
 import { copy } from './lib/copy.js'
-import { writeDispatcher, checkRecords, refusedLine } from './lib/dispatcher.js'
+import { writeDispatcher, checkMapping, refusedLine } from './lib/dispatcher.js'
 
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
 // An alias only when carried third-party code imports it by that name: the
@@ -89,9 +89,9 @@ export function assemble ({ args, print, printError }) {
 
   const out = join(pkg, 'modules')
   const byPath = new Map([...modules.values()].map(m => [m.path, m]))
-  // Its records checked before anything is written: a handler's module one
+  // Its mapping checked before anything is written: a handler's module one
   // it will carry, read from the root.
-  const { problems } = checkRecords(pkg, p => set.modules.includes(p) ? byPath.get(p).dir : null)
+  const { problems } = checkMapping(pkg, p => set.modules.includes(p) ? byPath.get(p).dir : null)
   if (problems.length) { printError(refusedLine(problems)); return 2 }
   rmSync(out, { recursive: true, force: true })
   // Each module its repository as is: its code, pages, LICENSE and
@@ -134,24 +134,25 @@ export function assemble ({ args, print, printError }) {
     return { name: t, license: pj.license || null, resolved }
   })
   writeFileSync(join(out, 'third-party.json'), JSON.stringify({ platforms, omitted: omit, modules: record }, null, 2) + '\n')
-  // Its README: a menu, a link to each module (READMEs cascade:
-  // haiccing/base-docs-package, "READMEs"), each by its name.
+  // Its README: its one-liner, a link to each module by its name (READMEs
+  // cascade: haiccing/base-docs-package, "READMEs"), then its points.
   const item = p => existsSync(join(out, p, 'README.md')) ? `- [${p.split('/').pop()}](${p}/)` : null
+  const listed = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs.join('')
   writeFileSync(join(out, 'README.md'), [
     '# modules/',
     '',
     'The package\'s code: its modules and the third-party code they use.',
     '',
-    'Assembled from the modules `package.json` names, all the way down; never',
-    'edited by hand. Each module carries its own tests, run by the package\'s',
-    `modules test, \`bundle/test/modules\`. The third-party code: \`node_modules/\`, ${record.length}`,
-    `modules for ${platforms.join(', ')}, each with its licence and where from in`,
-    '`third-party.json`. The modules find each other by name through',
-    '`node_modules/`, links.',
-    '',
     '## Links',
     '',
     ...[...set.modules].sort().map(item).filter(Boolean),
+    '',
+    '## Modules',
+    '',
+    '- **Assembled**: from the modules `package.json` names, all the way down, never edited by hand.',
+    '- **Their tests**: each module carries its own, run by the package\'s modules test.',
+    `- **Third-party code**: \`node_modules/\`, ${record.length} modules for ${listed(platforms)}, each recorded in \`third-party.json\`.`,
+    '- **Found by name**: the modules find each other through links in `node_modules/`.',
     ''
   ].join('\n'))
   // Its dispatcher and test runner, from what it now has (lib/dispatcher.js).
