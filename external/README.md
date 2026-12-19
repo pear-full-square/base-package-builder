@@ -1,12 +1,17 @@
 # external/
 
-The builder's handlers, each an action of the protocol `bundle`, run on bundles and sources folders.
+The builder's handlers, each an action of the protocol `bundle`, run on bundles, packages and copies of repositories.
 
 ## Links
 
 - [compare](compare/)
 - [diff](diff/)
 - [validate](validate/)
+- [base-diff](base-diff/)
+- [base-push](base-push/)
+- [base-update](base-update/)
+- [module-push](module-push/)
+- [module-update](module-update/)
 
 ## Handlers
 

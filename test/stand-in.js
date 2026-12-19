@@ -4,12 +4,14 @@
 // one the tests resolve from (the root's, or a package's
 // modules/node_modules); and the running platform, the host its bundles are
 // made for. Removed by the test after. And a stand-in exec, a
-// handler's execution context: its log and step only.
+// handler's execution context: its log and step only; and a stand-in
+// bundle, a file of the files given.
 import { mkdirSync, writeFileSync, mkdtempSync, existsSync, symlinkSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import os from 'bare-os'
 import { spawnSync } from 'bare-subprocess'
+import Bundle from 'bare-bundle'
 
 export const put = (root, f, v) => { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n') }
 export const git = (dir, ...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'init.defaultBranch=main', ...args], { stdio: ['ignore', 'pipe', 'pipe'] }).stdout.toString().trim()
@@ -52,4 +54,14 @@ export function standInExec () {
     return r
   }
   return { entries, log, step }
+}
+
+// A stand-in bundle written to a file: its files, { <path>: text }, each
+// path from the package's top. -> the file.
+export function bundleOf (file, files) {
+  const b = new Bundle()
+  for (const [p, v] of Object.entries(files)) b.write(`/${p}`, Buffer.from(typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n'))
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, b.toBuffer())
+  return file
 }

@@ -1,7 +1,7 @@
 // A package's pre-release: its final test run, and the report that proves
 // it. For each package: assembled and bundled into the sources
 // (package-assemble.js, package-bundle.js, in this process, their own lines
-// kept off this output); when its test report (test-reports/full.json)
+// kept off this output); when its test report (test-reports/full/full.json)
 // names the bundle's content and passed, it is current and nothing is run.
 // Else its full set is run from the bundle, a process with the Bare
 // running (bundle/test full, a standalone run: HAICC_BUILD set, here and in
@@ -28,7 +28,7 @@
 import process from 'bare-process'
 import os from 'bare-os'
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'bare-fs'
-import { join, resolve, basename } from 'bare-path'
+import { join, resolve, basename, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import { REPORT, READABLE, statusOf, reportOf, render, failureLine } from './lib/report.js'
@@ -77,7 +77,7 @@ export async function preRelease ({ args, print, printError }) {
       // no report (refused, its units not run, the run broken off): not passed, no units, why said
       const result = reported ?? { ok: false, units: [] }
       if (!reported) printError(`${name}: bundle/test full: ${answer?.message ?? 'no answer: the run broke off'}`)
-      mkdirSync(join(folder, 'test-reports'), { recursive: true })
+      mkdirSync(join(folder, dirname(REPORT)), { recursive: true })
       const r = { package: name, content: entry.content, bare: Bare.version, date: new Date().toISOString(), set: 'full', ok: result.ok === true, units: result.units ?? [] }
       writeFileSync(join(folder, REPORT), JSON.stringify(r, null, 2) + '\n')
       writeFileSync(join(folder, READABLE), render(r))

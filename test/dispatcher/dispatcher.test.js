@@ -5,7 +5,7 @@
 // it was given, and a deploy.js written by each case (none: the reserved
 // line); its main.js written again after each. Its handler mapping: a
 // fixture module put among its modules (its handlers, a test of its own),
-// its entries (handlers/mapping.json), tests of its own (one that fails,
+// its entries (handlers/mapping/mapping.json), tests of its own (one that fails,
 // one in situ) and sets. Run from its folder (bare main.js,
 // HAICC_BUILD only where a case sets it), imported (its main.js), and from
 // its bundle (package-bundle.js into a sources folder of its own, the
@@ -90,7 +90,7 @@ put(pkg, 'modules/fixture/handlers-mod/test/own/own.test.js', "import test from 
 put(pkg, 'modules/fixture/handlers-mod/test/other/named-differently.test.js', "import test from 'brittle'\ntest('named differently', (t) => { t.pass() })\n")
 put(pkg, 'modules/fixture/handlers-mod/test/flat.test.js', "import test from 'brittle'\ntest('flat', (t) => { t.fail('flat in test/') })\n")
 put(pkg, 'modules/fixture/handlers-mod/test/other/deeper/deeper.test.js', "import test from 'brittle'\ntest('deeper', (t) => { t.fail('deeper') })\n")
-// Its mapping, handlers/mapping.json, keyed on <protocol>/<action> whole: a
+// Its mapping, handlers/mapping/mapping.json, keyed on <protocol>/<action> whole: a
 // handler each, build true, runtime false; one named with a hyphen; and
 // one for the runtime only, in a protocol of two segments.
 const entry = (protocol, action, fn, flags = { build: true, runtime: false }) => ({ protocol, action, input: 'none', output: 'message', handler: `fixture/handlers-mod/${fn}`, ...flags })
@@ -102,7 +102,7 @@ const MAPPED = keyed(
 )
 // The mapping written: the fixture's, with more entries (or in its place,
 // a value given whole).
-const mapping = (extra = {}) => put(pkg, 'handlers/mapping.json', typeof extra === 'string' ? extra : { ...MAPPED, ...extra })
+const mapping = (extra = {}) => put(pkg, 'handlers/mapping/mapping.json', typeof extra === 'string' ? extra : { ...MAPPED, ...extra })
 mapping()
 // Its tests: one that passes, one that fails, one in situ; its sets. Each
 // takes brittle from the package's modules/node_modules, by path.
@@ -121,6 +121,18 @@ test('the stand-in assembled: its own modules, its dispatcher', (t) => {
   t.is(assembled.code, 0, 'package-assemble.js: exit 0')
   t.ok(existsSync(join(pkg, 'modules', 'node_modules', 'bare-os')), 'its modules/node_modules: the dispatcher\'s imports')
   t.ok(existsSync(join(pkg, 'main.js')), 'its main.js')
+})
+
+test('its path: the mapping read from handlers/mapping/mapping.json, main.js the one file written', (t) => {
+  const listed = readFileSync(join(pkg, 'main.js'), 'utf8')
+  t.ok(listed.includes('"bundle/echo"') && listed.includes('"fix/deep/runtime-only"'), 'the entries of handlers/mapping/mapping.json')
+  t.absent(existsSync(join(pkg, 'test', 'run.js')), 'test/run.js not written: the builder\'s fixed runner, not generated')
+  put(pkg, 'handlers/mapping.json', { 'bundle/old': entry('bundle', 'old', 'echo') })
+  writeDispatcher(pkg)
+  t.absent(readFileSync(join(pkg, 'main.js'), 'utf8').includes('"bundle/old"'), 'handlers/mapping.json, the old place: not read')
+  rmSync(join(pkg, 'handlers', 'mapping.json'))
+  writeDispatcher(pkg)
+  t.is(readFileSync(join(pkg, 'main.js'), 'utf8'), listed, 'written again, the same')
 })
 
 test('deploy.js answering 0: exit 0, its lines passed through, the folder made absolute, from the package\'s folder', async (t) => {
@@ -210,7 +222,7 @@ test('checked when written: a malformed entry refused, named, nothing written', 
   const good = entry('bundle', 'bad', 'echo')
   const drop = f => { const e = { ...good }; delete e[f]; return e }
   const cases = [
-    [{ 'bundle/bad': drop('input') }, /handlers\/mapping\.json, bundle\/bad: no input/, 'a field missing'],
+    [{ 'bundle/bad': drop('input') }, /handlers\/mapping\/mapping\.json, bundle\/bad: no input/, 'a field missing'],
     [{ 'bundle/bad': { ...good, dryRun: true } }, /bundle\/bad: dryRun: not an entry's field/, 'another field, a flag: not in the mapping'],
     [{ 'bundle/bad': { ...good, build: 'yes' } }, /build and runtime, each true or false/, 'a flag not a boolean'],
     [{ 'bundle/bad': { ...good, build: false, runtime: false } }, /both flags false/, 'both flags false'],
@@ -227,8 +239,8 @@ test('checked when written: a malformed entry refused, named, nothing written', 
     [{ 'bundle/bad': { ...good, handler: 'fixture/handlers-mod/renamed' } }, /renamed, not exported by fixture\/handlers-mod by its own name/, 'a re-export renamed, export { a as b } from: not counted'],
     [{ 'bundle/bad': { ...good, handler: 'fixture/handlers-mod/starred' } }, /starred, not exported by fixture\/handlers-mod by its own name/, 'a re-export of everything, export * from: not counted'],
     [{ 'bundle/bad': 'echo' }, /bundle\/bad: not an entry/, 'not an entry'],
-    ['{ not json', /handlers\/mapping\.json: not JSON/, 'not JSON'],
-    ['[]', /handlers\/mapping\.json: not an object of entries/, 'not an object of entries']
+    ['{ not json', /handlers\/mapping\/mapping\.json: not JSON/, 'not JSON'],
+    ['[]', /handlers\/mapping\/mapping\.json: not an object of entries/, 'not an object of entries']
   ]
   for (const [extra, said, what] of cases) {
     mapping(extra)
@@ -251,13 +263,13 @@ test('a malformed entry refused by bundling and assembly alike: a line on standa
   t.is(r.code, 2, 'package-bundle.js: exit 2')
   t.alike(r.out, [], 'nothing printed')
   t.is(r.err.length, 1, 'one line on standard error')
-  t.ok(r.err[0].startsWith('the handler mapping refused: handlers/mapping.json, bundle/bad: no input, output, handler, build, runtime'), 'the entry, what is wrong')
+  t.ok(r.err[0].startsWith('the handler mapping refused: handlers/mapping/mapping.json, bundle/bad: no input, output, handler, build, runtime'), 'the entry, what is wrong')
   t.absent(existsSync(out), 'no bundle written')
   mapping()
   r = await bare([join(mod, 'package-assemble.js'), pkg, `--root=${top}`], mod)
   t.is(r.code, 2, 'package-assemble.js, its mapping naming a module the root does not have: exit 2')
   t.is(r.err.length, 1, 'one line on standard error')
-  t.ok(r.err[0].includes('handlers/mapping.json, bundle/echo: its handler\'s module, fixture/handlers-mod, not carried'), 'checked against what it would carry, named')
+  t.ok(r.err[0].includes('handlers/mapping/mapping.json, bundle/echo: its handler\'s module, fixture/handlers-mod, not carried'), 'checked against what it would carry, named')
   t.ok(existsSync(join(pkg, 'modules', 'fixture', 'handlers-mod', 'index.js')) && existsSync(join(pkg, 'modules', 'node_modules', 'bare-os')), 'modules/ untouched')
   t.is(readFileSync(join(pkg, 'main.js'), 'utf8'), before, 'main.js not written')
 })

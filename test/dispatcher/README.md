@@ -5,6 +5,7 @@ The tests of `dispatcher`.
 ## Tests
 
 - **the stand-in assembled**: its own modules, its dispatcher.
+- **its path**: the mapping read from `handlers/mapping/mapping.json`, `main.js` the one file written.
 - **deploy.js answering 0**: exit 0, its lines passed through, the folder made absolute, from the package's folder.
 - **deploy.js answering 1, or anything else but 0**: exit 1.
 - **deploy.js throwing, or with no deploy export**: its message the last line on standard error, exit 1.

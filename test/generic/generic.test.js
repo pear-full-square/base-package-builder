@@ -1,107 +1,122 @@
-// The generic layer (lib/generic.js): its list, and a package's folder
-// diffed against the builder package's over it, on stand-ins in a stand-in
-// root (stand-in.js): a builder package, and packages cloned from it.
-// Removed after.
+// The folders and their owners (lib/generic.js): a package's named folders
+// and their owners down a base chain, and the base folders a package
+// pushes and takes, on stand-ins in a stand-in root (stand-in.js): a
+// builder package, a base on it, a package on that base. Removed after.
 import test, { hook } from 'brittle'
-import { rmSync, readFileSync } from 'bare-fs'
+import { rmSync, existsSync, mkdirSync } from 'bare-fs'
 import { join } from 'bare-path'
-import { LAYER, GENERIC, MODULES, onGeneric, genericOf, ownOf, disjoint, writeDispatcher } from '../../index.js'
+import { chainOf, holdsBase, ownerOf, ownersOf, filesOf, inBase, changes, hidden, writeChanges } from '../../index.js'
 import { standIn, put } from '../stand-in.js'
 
 const { root } = standIn('generic-')
 
-// The builder package's generic layer, as files: its licence, the test
-// pages, runner and sets, a generic test, the reports' page, a file a
-// module.
-const LAYERED = {
-  LICENSE: 'MIT License\n',
-  'test/README.md': '# test/\n\nThe generic tests in `generic/`, its own in `specific/`.\n',
-  'test/run.js': '// the runner\n',
-  'test/validate.json': { description: 'On its own.', tests: ['info', 'code', 'mrepo', 'package'] },
-  'test/validate-in-situ.json': { description: 'Deployed.', tests: ['info-in-situ', 'mrepo-in-situ'] },
-  'test/full.json': { description: 'Every test.', tests: ['info', 'code', 'mrepo', 'package', 'modules'] },
-  'test/generic/info/README.md': '# test/generic/info/\n\nThe info test, its own pages.\n',
-  'test/generic/info/run.js': '// runs the info test\n',
-  'test-reports/README.md': '# test-reports/\n',
-  ...Object.fromEntries(MODULES.map(m => [`modules/${m}/package.json`, { name: m.split('/')[1] }]))
-}
+// The three package.json's, the builder declaring its top folders, the
+// base hiding the builder's protocols/, the package its own subfolders.
+const BUILDER = { name: 'base-package-builder', owns: ['handlers/', 'protocols/', 'test/', 'test-reports/'] }
+const BASE = { name: 'base-middle', base: 'haiccing/base-package-builder', owns: ['protocols/'] }
+const PKG = { name: 'base-own', base: 'haiccing/base-middle', owns: ['handlers/mapping/', 'protocols/cpi/', 'test/specific/', 'test-reports/full/'] }
+const PJS = { 'haiccing/base-package-builder': BUILDER, 'haiccing/base-middle': BASE }
+const read = name => PJS[name] ?? null
 
-// A package with the generic layer and a specific layer of its own: the
-// builder package (its own tests pre-release and handlers), or a clone.
-function pkg (name, own) {
+// A package's folder: its package.json and its files ({ path: text }).
+function pkg (name, pj, files) {
   const dir = join(root, name)
-  for (const [p, v] of Object.entries(LAYERED)) put(dir, p, v)
-  put(dir, 'package.json', { name, type: 'module', modules: MODULES })
-  put(dir, 'README.md', `# ${name}\n`)
-  put(dir, 'main.js', '// generated\n')
-  for (const t of own) put(dir, `test/specific/${t}/run.js`, `// ${t}\n`)
+  put(dir, 'package.json', pj)
+  for (const [p, v] of Object.entries(files)) put(dir, p, v)
   return dir
 }
-const builder = pkg('base-package-builder', ['pre-release', 'handlers'])
+const B = s => Buffer.from(s)
 
-test('the generic layer\'s list: its paths, the generic tests, the modules; on it or not', (t) => {
-  t.alike(LAYER, ['LICENSE', 'test/README.md', 'test/run.js', 'test/validate.json', 'test/validate-in-situ.json', 'test/full.json', 'test/generic/', 'test-reports/README.md', ...MODULES.map(m => `modules/${m}/`)], 'its paths: the licence, the test pages, runner and sets, the generic tests, the reports\' page, the carried modules')
-  t.alike(MODULES, ['pear-full-square/base-package-builder', 'pear-full-square/mrepo-base-info', 'pear-full-square/pkgm-base-check'], 'the carried modules')
-  t.alike(GENERIC, ['info', 'code', 'mrepo', 'package', 'modules', 'info-in-situ', 'mrepo-in-situ'], 'the generic tests')
-  t.ok(onGeneric('test/generic/info/run.js') && onGeneric('modules/pear-full-square/pkgm-base-check/index.js') && onGeneric('LICENSE'), 'a path of it, and below a folder of it: the generic layer\'s')
-  t.absent(onGeneric('test/specific/own/run.js') || onGeneric('README.md') || onGeneric('package.json') || onGeneric('main.js') || onGeneric('modules/pear-full-square/other/index.js'), 'the specific layer, the generated, another module: not the generic layer\'s')
-  const runners = ['one', 'two'].map(n => {
-    const dir = join(root, `runner-${n}`)
-    put(dir, 'package.json', { name: n, type: 'module', modules: [] })
-    put(dir, n === 'one' ? 'run.js' : 'deploy.js', '')
-    writeDispatcher(dir)
-    return readFileSync(join(dir, 'test', 'run.js'), 'utf8')
+test('owners: each named folder\'s owner down a base chain, a folder declared lower hiding the one above; one with none refused', (t) => {
+  const chain = chainOf(PKG, read)
+  t.alike(chain, [
+    { name: 'base-own', owns: ['handlers/mapping', 'protocols/cpi', 'test/specific', 'test-reports/full'] },
+    { name: 'base-middle', owns: ['protocols'] },
+    { name: 'base-package-builder', owns: ['handlers', 'protocols', 'test', 'test-reports'] }
+  ], 'the chain from the package down, each its owns without its trailing /')
+  const dir = pkg('owning', PKG, {
+    'README.md': '# owning\n',
+    'handlers/README.md': '# handlers/\n',
+    'handlers/mapping/mapping.json': '{}',
+    'protocols/bundle/README.md': '# bundle\n',
+    'protocols/cpi/task/README.md': '# cpi/task\n',
+    'test/generic/info/run.js': '',
+    'test/specific/own/run.js': '',
+    'test-reports/full/full.json': '{}',
+    'modules/pear-full-square/m/index.js': '',
+    'modules/node_modules/x/index.js': '',
+    'node_modules/y/index.js': '',
+    'stray/deeper/file.md': ''
   })
-  t.is(runners[0], runners[1], 'test/run.js: written by the dispatcher, the same in every package')
+  const { owners, refused } = ownersOf(dir, chain)
+  t.alike(owners, {
+    handlers: 'base-package-builder',
+    'handlers/mapping': 'base-own',
+    protocols: 'base-middle',
+    'protocols/bundle': 'base-middle',
+    'protocols/cpi': 'base-own',
+    'protocols/cpi/task': 'base-own',
+    test: 'base-package-builder',
+    'test/generic': 'base-package-builder',
+    'test/generic/info': 'base-package-builder',
+    'test/specific': 'base-own',
+    'test/specific/own': 'base-own',
+    'test-reports': 'base-package-builder',
+    'test-reports/full': 'base-own'
+  }, 'each named folder its owner: downward, a folder declared lower hiding the one above (the base\'s protocols/ the builder\'s)')
+  t.alike(refused, ['stray', 'stray/deeper'], 'a folder with none: refused; modules/ and node_modules apart')
+  t.is(ownerOf('', chain), 'base-own', 'the root: the package\'s own')
+  t.is(ownerOf('modules/pear-full-square/m', chain), null, 'modules/: apart, no owner')
 })
 
-test('genericOf and ownOf: a folder\'s generic files; its own tests and its name, the generic modules\' names aside', (t) => {
-  const dir = pkg('reading', ['own'])
-  put(dir, 'test/mixed-own/run.js', '')
-  t.alike(genericOf(dir), genericOf(builder), 'its generic files: the builder package\'s paths')
-  t.alike(genericOf(builder).filter(p => !p.startsWith('modules/')), Object.keys(LAYERED).filter(p => !p.startsWith('modules/')), 'the builder package\'s: every path of the layer, in its order')
-  t.alike(ownOf(dir), ['mixed-own', 'own', 'reading'], 'its own: test/specific/\'s, a mixed one, its name')
-  t.alike(ownOf(builder), ['handlers', 'pre-release'], 'the builder package: named as its module, its name aside')
-})
-
-test('disjoint: a package cloned from the builder package, its specific layer its own: none', (t) => {
-  t.alike(disjoint(pkg('apart', ['own']), builder), [])
-  t.alike(disjoint(builder, builder), [], 'the builder package against itself: none')
-})
-
-test('disjoint: a package overlapping: a generic path changed or gone, a module gone, its own on a generic path, a generic file naming its own; each said', (t) => {
-  const dir = pkg('overlapping', ['own'])
-  put(dir, 'LICENSE', 'another licence\n')
-  rmSync(join(dir, 'test', 'README.md'))
-  put(dir, 'test/full.json', { description: 'Every test.', tests: ['info', 'code', 'mrepo', 'package', 'modules'], see: 'test/specific/own/' })
-  put(dir, 'test/generic/mine/run.js', '// its own, among the generic tests\n')
-  rmSync(join(dir, 'modules', 'pear-full-square', 'mrepo-base-info'), { recursive: true })
-  put(dir, 'modules/pear-full-square/pkgm-base-check/package.json', { name: 'pkgm-base-check', changed: true })
-  t.alike(disjoint(dir, builder), [
-    'modules/pear-full-square/mrepo-base-info/: not there, a generic module',
-    'LICENSE: not the builder\'s, a generic path changed',
-    'test/README.md: not there, a generic path',
-    'test/full.json: not the builder\'s, a generic path changed',
-    'modules/pear-full-square/pkgm-base-check/package.json: not the builder\'s, a generic path changed',
-    'test/generic/mine/run.js: the package\'s own on a generic path',
-    'test/full.json: a generic file naming the package\'s own own'
-  ])
-})
-
-test('disjoint: a name in a path form only, never a word of the text', (t) => {
-  let n = 0
-  const named = text => {
-    const dir = pkg(`named-${n++}`, ['own'])
-    put(dir, 'test/generic/info/README.md', text)
-    return disjoint(dir, builder).filter(p => p.includes('naming'))
+test('base folders: a base\'s folders less those the package declares owned, the owned subfolders kept, `modules/` apart', (t) => {
+  t.ok(inBase('handlers/README.md', PKG.owns) && inBase('test/generic/info/run.js', PKG.owns) && inBase('protocols/bundle/README.md', PKG.owns), 'a file in a base folder')
+  t.absent(inBase('README.md', PKG.owns) || inBase('handlers/mapping/mapping.json', PKG.owns) || inBase('test/specific/own/run.js', PKG.owns) || inBase('modules/pear-full-square/m/index.js', PKG.owns), 'a root file, a file in a folder the package owns, a module\'s: not')
+  const ours = {
+    'README.md': B('# ours\n'),
+    'handlers/README.md': B('# handlers, changed\n'),
+    'handlers/mapping/mapping.json': B('{"ours":1}'),
+    'test/README.md': B('# test/\n'),
+    'test/generic/info/run.js': B('// info\n'),
+    'test/generic/new/run.js': B('// new\n'),
+    'test/specific/own/run.js': B('// own\n'),
+    'modules/pear-full-square/m/index.js': B('// m, changed\n')
   }
-  t.alike(named('# x\n\nIts own pages, on its own.\n'), [], 'a word: not named')
-  t.alike(named('# x\n\nThe ownership of owner/owned.\n'), [], 'a longer word beside a slash: not named')
-  t.alike(named('# x\n\nSee `specific/own/`.\n'), ['test/generic/info/README.md: a generic file naming the package\'s own own'], 'a folder: named')
-  t.alike(named('# x\n\nSee [it](own/).\n'), ['test/generic/info/README.md: a generic file naming the package\'s own own'], 'a link: named')
-  const dir = pkg('base-example', ['own'])
-  put(dir, 'test/generic/info/README.md', '# x\n\nFrom haiccing/base-example, the base example.\n')
-  t.alike(disjoint(dir, builder).filter(p => p.includes('naming')), ['test/generic/info/README.md: a generic file naming the package\'s own base-example'], 'its name, <org>/<name>: named')
+  const theirs = {
+    'README.md': B('# theirs\n'),
+    'handlers/README.md': B('# handlers\n'),
+    'handlers/mapping/mapping.json': B('{"theirs":1}'),
+    'test/README.md': B('# test/\n'),
+    'test/generic/info/run.js': B('// info\n'),
+    'test/generic/gone.md': B('gone\n'),
+    'test/generic/kept/run.js': B('// a folder ours does not carry\n'),
+    'test/specific/theirs/run.js': B('// theirs\n'),
+    'howto/README.md': B('# howto/\n'),
+    'modules/pear-full-square/m/index.js': B('// m\n')
+  }
+  t.alike(changes(ours, theirs, PKG.owns), { added: ['test/generic/new/run.js'], removed: ['test/generic/gone.md'], changed: ['handlers/README.md'] }, 'added, removed, changed: a folder the one does not carry left alone, not compared; the owned, the root and modules/ apart')
+  t.alike(hidden(ours, theirs, PKG.owns), ['handlers/mapping', 'test/specific'], 'the owned folders the other has, where the two differ')
+  t.alike(hidden(theirs, theirs, PKG.owns), [], 'the same: none')
+  const dir = join(root, 'written')
+  for (const [p, v] of Object.entries(theirs)) put(dir, p, v.toString())
+  writeChanges(dir, ours, changes(ours, theirs, PKG.owns))
+  const after = filesOf(dir)
+  t.alike(changes(ours, after, PKG.owns), { added: [], removed: [], changed: [] }, 'written: nothing left to change')
+  t.is(after['test/generic/kept/run.js'].toString(), '// a folder ours does not carry\n', 'a folder not carried: as it was')
+  t.is(after['handlers/mapping/mapping.json'].toString(), '{"theirs":1}', 'an owned subfolder: kept')
+  t.is(after['README.md'].toString(), '# theirs\n', 'the root: kept')
+  t.absent(existsSync(join(dir, 'test/generic/gone.md')), 'removed: deleted')
+})
+
+test('the builder: its top folders declared, no base', (t) => {
+  t.alike(chainOf(BUILDER, read), [{ name: 'base-package-builder', owns: ['handlers', 'protocols', 'test', 'test-reports'] }], 'its chain: itself')
+  const dir = pkg('base-package-builder', BUILDER, { 'handlers/README.md': '', 'protocols/bundle/README.md': '', 'test/generic/info/run.js': '', 'test-reports/README.md': '' })
+  mkdirSync(join(dir, '.git'), { recursive: true })
+  t.alike(ownersOf(dir, chainOf(BUILDER, read)).refused, [], 'every named folder its own; .git aside')
+  t.absent(holdsBase(BUILDER, dir), 'no base: holds none')
+  const middle = pkg('base-middle', BASE, {})
+  t.ok(holdsBase(BASE, dir), 'a folder holding the base it names')
+  t.absent(holdsBase(PKG, dir) || holdsBase(BASE, middle), 'a folder holding another')
 })
 
 hook('the stand-ins removed', () => { rmSync(root, { recursive: true, force: true }) })

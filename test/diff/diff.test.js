@@ -31,8 +31,8 @@ function put (folder, name, files, addons = []) {
 const form = (args, flags = { build, release }) => ({ protocol: 'bundle', action: 'diff', uri: ['.'], args, flags })
 const run = (name, exec = standInExec()) => diff(exec, form([name]))
 
-put(release, 'haiccing/same', { '/main.js': 'main', '/test-reports/full.json': '{}' })
-put(build, 'haiccing/same', { '/main.js': 'main', '/test-reports/full.json': '{"ok":true}' })
+put(release, 'haiccing/same', { '/main.js': 'main', '/test-reports/full/full.json': '{}' })
+put(build, 'haiccing/same', { '/main.js': 'main', '/test-reports/full/full.json': '{"ok":true}' })
 put(build, 'haiccing/new', { '/main.js': 'main' })
 put(release, 'haiccing/released-only', { '/main.js': 'main' })
 put(release, 'haiccing/changed', { '/main.js': 'main', '/a.js': 'a', '/b.js': 'b' }, ['one'])

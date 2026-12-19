@@ -1,7 +1,7 @@
 // A package written as a Bare bundle into a sources folder, by organisation
-// (haiccing/base-docs-package; the root's sources/ by default):
+// (README.md beside it, "Tools"; the root's sources/ by default):
 //   <out>/<org>/<repo>.bundle     the package: its dispatcher (main.js, written
-//                                 into the package's folder with test/run.js:
+//                                 into the package's folder:
 //                                 lib/dispatcher.js) and what it reaches:
 //                                 every entry and test unit, as code (bare-pack: resolutions
 //                                 fixed, paths canonicalised), and every other
@@ -24,7 +24,7 @@
 //                                 its size, its main, its entry points, its addons, the commit it
 //                                 was made from (the root's HEAD), the Bare it was made on; and
 //                                 its content: a hash of everything in it but
-//                                 its test reports (test-reports/<set>.json, <set>.md), what
+//                                 its test reports (test-reports/<set>/<set>.json, <set>.md), what
 //                                 a test report certifies: the same before and
 //                                 after the report is added (package-test.js)
 // Unsigned for now. The package's modules/ assembled first
@@ -73,9 +73,9 @@ const ENTRIES = ['run', 'deploy', 'protocol']
 // A package's organisation: the folder its folder is in.
 export const orgOf = folder => basename(dirname(resolve(folder)))
 
-// A test report in a package: test-reports/<set>.json and the same to
-// read, <set>.md (not the folder's README).
-export const isReport = path => /^\/?test-reports\/[^/]+\.(json|md)$/.test(path) && !/\/?README\.md$/.test(path)
+// A test report in a package: a set's folder, test-reports/<set>/, its
+// <set>.json and the same to read, <set>.md (not test-reports/README.md).
+export const isReport = path => /^\/?test-reports\/([^/]+)\/\1\.(json|md)$/.test(path)
 
 // A licence file of a third-party module, by its name, at the module's top:
 // LICENSE, LICENSE-MIT, licence.txt, NOTICE.md.

@@ -21,10 +21,10 @@ function bundle (name, files, resolutions = {}) {
 }
 const form = args => ({ protocol: 'bundle', action: 'compare', uri: ['.'], args, flags: {} })
 
-const first = bundle('first.bundle', { '/main.js': 'main', '/a.js': 'a', '/b.js': 'b', '/test-reports/full.json': '{}' }, { '/a.js': addon('one') })
+const first = bundle('first.bundle', { '/main.js': 'main', '/a.js': 'a', '/b.js': 'b', '/test-reports/full/full.json': '{}' }, { '/a.js': addon('one') })
 
 test('the same bundles: Same, its test reports aside', async (t) => {
-  const second = bundle('same.bundle', { '/main.js': 'main', '/a.js': 'a', '/b.js': 'b', '/test-reports/full.json': '{"ok":true}', '/test-reports/full.md': '# report' }, { '/a.js': addon('one') })
+  const second = bundle('same.bundle', { '/main.js': 'main', '/a.js': 'a', '/b.js': 'b', '/test-reports/full/full.json': '{"ok":true}', '/test-reports/full/full.md': '# report' }, { '/a.js': addon('one') })
   const said = await compare(standInExec(), form([first, second]))
   t.is(said, `Same: ${second} holds what ${first} holds, its test reports aside.`, 'the same: said in a line')
 })

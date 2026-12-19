@@ -1,6 +1,6 @@
 # base-package-builder
 
-The one-package tools: a package assembled, bundled and pre-released.
+The one-package tools: a package built and pre-released, its structure, its bases, its push requests and updates.
 
 ## Links
 
@@ -33,9 +33,7 @@ The one-package tools: a package assembled, bundled and pre-released.
 - **An action is one name**: the action is the last segment of `<protocol>/<action>`.
 - **One page per context**: a package describes its protocols in `protocols/`, an action's page at its key's path.
 - **An action page**: what goes in and what comes out, its happy path's output.
-- **The mapping**: a package registers its actions in `handlers/mapping.json`, keyed on `<protocol>/<action>` whole.
-- **A mapping entry**: protocol, action, input variant, output variant, handler, `build` and `runtime`.
-- **The handler**: `<org>/<module>/<function>`, a black box the package implements as it likes.
+- **The handler**: a black box the package implements as it likes.
 - **No action calls an action**: no handler requests another action through `<protocol>/<action>`.
 - **Inside a handler**: a code path may use another handler where it makes sense.
 - **An action is its happy path**: it may raise other data states, which action raises which not documented.
@@ -45,11 +43,11 @@ The one-package tools: a package assembled, bundled and pre-released.
 - **A README in every folder**: each node documented in situ, `protocols/` included.
 - **Flags**: properties added on, not in the mapping, picked up where they are needed.
 - **dry-run**: a global flag every action implements, doing everything but what writes or runs.
-- **Log events**: dotted and camelCase, `cpi.task.updateBase.done`.
+- **Log events**: dotted and camelCase, `bundle.basePush.done`.
 
 ## The dispatcher
 
-- **Written from the mapping**: `lib/dispatcher.js` writes a package's `main.js` and `test/run.js` from `handlers/mapping.json`.
+- **Written from the mapping**: `lib/dispatcher.js` writes a package's `main.js` from `handlers/mapping/mapping.json`.
 - **The entries checked**: each entry's fields, its handler's module carried and its function exported, one refused nothing written.
 - **The reserved entries**: `bundle/run`, `bundle/deploy` and `bundle/test <unit>`, generated from what the package has.
 - **Its tests**: the generic ones in `test/generic/`, its own in `test/specific/`, each a unit run in its own process.
@@ -57,18 +55,52 @@ The one-package tools: a package assembled, bundled and pre-released.
 - **A handler's exec**: the caller's, its `log` and `step` kept.
 - **dry-run passed on**: `--dry-run` goes to every handler.
 - **A documentation package**: its `main.js` is a stub with no modules.
-
-## Builder and package
-
-- **A clone of the builder package**: a package carries two disjoint layers, the builder's generic layer and its own specific layer.
-- **The generic layer**: `LICENSE`, `test/`'s page, runner and sets, `test/generic/`, `test-reports/README.md` and the builder's modules.
-- **The generated output**: `main.js`, the test reports, `modules/`, its page and `third-party.json`, written and never edited.
-- **The specific layer**: `package.json`, its pages, its entries, `protocols/`, `handlers/` and `test/specific/`.
-- **Brought up to date by a diff**: the generic layer is updated without touching the specific layer, checked by `disjoint`.
-- **Known issue**: the builder's own `bundle` actions keep their full pages in `external/`, with no `protocols/` of their own.
-- **Known issue**: some overlaps remain: `package.json`'s `modules`, the README's menu, and the generated output fed by both layers.
 - **Known issue**: a package takes all the generic tests, not only those it needs.
 - **Known issue**: the tests are not yet invoked through a local `bundle` protocol.
+- **Known issue**: the `## Links` generator is not yet implemented in the build; a page's links are written by hand until it is.
+- **Known issue**: the ownership check ("None refused") is run by no action yet, wired in when packages declare their `owns`.
+- **Known issue**: an apostrophe in a test's title or message breaks the dispatcher's reading of the run's output.
+
+## Packages and bases
+
+- **Build state in the package, runtime state in the bundle**: the two never overlap, so a package and its modules evolve without affecting releases, and a comparison of what is released is the package against the bundle.
+- **A base**: a package names its direct base in `package.json`'s `base`, `<org>/<package>`.
+- **The root**: a package owns its root's files, implicitly.
+- **Named folders declared**: a package declares the named folders it owns in `package.json`'s `owns`.
+- **Downward only**: a folder owned takes in its subfolders, unless a derived package declares one owned, with the subfolders within it.
+- **Every folder owned**: each named folder but `modules/`, or a named ancestor, is declared by the package or by a base down its chain.
+- **None refused**: a named folder with no such declaration is refused.
+- **Specific changes owned**: a package must declare owned the folder it makes package-specific changes to.
+- **Ownership hides**: a folder a package declares owned hides its base's folder there.
+- **A hidden folder's drift**: a hidden base folder that moves on is the package's to resolve.
+- **Modules apart**: `modules/` and the modules a package carries follow their own route, not ownership.
+
+## Structural components
+
+- **A component**: a part of a package's structure the builder recognises: `handlers/`, `protocols/`, `test/` and `test-reports/`.
+- **Added as implemented**: AVRO, types and git layers become components as they are implemented.
+- **The builder's folder**: a component's folder is the builder's, holding its documentation.
+- **The package's subfolder**: a package's content sits in a subfolder it declares owned: `handlers/mapping/`, `protocols/<protocol>/`, `test/specific/`, `test-reports/<set>/`.
+- **Generated output**: `main.js`, `modules/`'s page and `third-party.json`, the test reports, and every page's `## Links`.
+- **Overwritten by the build**: an edit to generated output is overwritten at the next build, which comes before test and release.
+- **Links generated**: a page's `## Links` is written at build, a line a subfolder, its page's title and summary, over the package's full structure.
+- **The rest by hand**: the rest of a page is written by hand.
+- **Pushed as it is**: generated output goes down with its folder as it is, the base's build writing it again.
+- **Its content the package's**: generated output holds the package's own content, written again by each package's build.
+- **Created and managed by the builder**: each component's structure is created and managed by the builder's actions.
+
+## Push and update
+
+- **A push request**: a change taken from a release, written into a copy of the target repository, committed and pushed to its `main`.
+- **What is pushed**: the base folders the release carries, `bundle/`'s concept.
+- **The cascade**: a base with a base of its own repeats the push on it from its own release, recursively.
+- **In doubt, a conflict**: where a folder declared owned hides a base's folder and a merge may be in play, a conflict is raised with a merge task, not by the push.
+- **A merge**: where a push request cannot go, the base takes the change from the derived package in a merge task of its own.
+- **The update**: a package takes the base folders from the base's repository in sources, before test.
+- **A module update**: a package takes each module it carries from the module's repository in sources, before test.
+- **Module push requests**: a carried module's change goes by push request to its own repository, code allowed in every module a package carries.
+- **One completion**: the module push and the base push complete together.
+- **Out of order**: a package that is not fully updated.
 
 ## Tests
 
