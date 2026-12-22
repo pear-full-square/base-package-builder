@@ -22,6 +22,12 @@ The tests of `dispatcher`.
 - **the command line's exec**: kept to --log, info by default, a step its time, a step that throws logged, an unknown level refused, the levels named; another member refused, named.
 - **the one output structure**: a message and its attachments; a throw not ok, exit 1, its message the error's; a dry run the entry.
 - **a test entry**: its units each its own process, their lines on standard error, its report attached, its names in the form called.
+- **its test run the one writer, from the package**: a failing set writes `test-reports/<set>/<set>.json` and `<set>.md`, without content, `<set>.md` render of `<set>.json`; the units nothing.
+- **its set's report cleared first**: `test-reports/<set>/` removed before the run.
+- **a passing set from the package**: nothing written, its report there before removed.
+- **every failure reported**: a thrown error, a unit where no test ran, a refused set.
+- **a single unit alone**: `bundle/test <unit>` writes `test-reports/<unit>/`; `/test/<name>`, a unit's own path, nothing.
+- **from the bundle**: told `HAICC_REPORT_FOLDER` and `HAICC_REPORT_CONTENT`, a report always, with that content, its set's report cleared first; not told, nothing written, its report in its answer.
 - **bundle/deploy**: the structure last, its steps on standard error; refused without deploy.js or a folder.
 - **imported**: run() returns the structure, never throws for an entry, a test that cannot run its units neither, a target neither an entry nor a / form refused, an unknown / form thrown as before; no handler loaded until called; the caller's exec, its log and step kept.
 - **dry-run**: --dry-run passed on to every handler with the flags.

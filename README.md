@@ -12,7 +12,7 @@ The one-package tools: a package built and pre-released, its structure, its base
 
 - **package-assemble.js**: writes a package's `modules/` from the modules its `package.json` names, all the way down, then its dispatcher.
 - **package-bundle.js**: writes a package as a Bare bundle into a sources folder, with its addons and its manifest entry.
-- **package-test.js**: pre-releases a package: its `full` set run from its bundle, its report written into the package.
+- **package-test.js**: pre-releases a package: its `full` set run from its bundle, told the package's folder and the bundle's content in its environment, `HAICC_REPORT_FOLDER` and `HAICC_REPORT_CONTENT`, the run writing the report into the package.
 - **A current report**: a report naming the bundle's content and passed runs nothing, `--force` running it anyway.
 - **Rebundled with its report**: the package is bundled again with its report, its content the same.
 - **Its answer**: a line a package, its report `current` or `written`.
@@ -52,10 +52,21 @@ The one-package tools: a package built and pre-released, its structure, its base
 - **The reserved entries**: `bundle/run`, `bundle/deploy` and `bundle/test <unit>`, generated from what the package has.
 - **Its tests**: the generic ones in `test/generic/`, its own in `test/specific/`, each a unit run in its own process.
 - **Its own tests in the sets**: each test in `test/specific/` goes first into `validate` and `full`, one named `<name>-in-situ` into `validate-in-situ`.
+- **Its test run the one writer**: the run of a set, `bundle/test <set>` or `/test/<set>`, writes its report, `test-reports/<set>/<set>.json` and `<set>.md`; the units, each its own process, write nothing.
+- **By where it starts**: from the package, development, its report written only on failure; from the bundle, the pre-release, always, into `HAICC_REPORT_FOLDER` and with `HAICC_REPORT_CONTENT`, which `package-test.js` sets.
+- **Its set's report cleared first**: the run removes `test-reports/<set>/` before it runs, so an older report never stands for a run broken off.
+- **Every failure reported**: a failing test, a unit where no test ran, a thrown error and a refused set are each a failure in the report.
+- **A single unit alone**: `bundle/test <unit>` writes `test-reports/<unit>/`; `/test/<name>`, a unit's own path, writes nothing.
+- **A development report without content**: a run from the package has no bundle, so its report carries no `content`, and its readable report no Content row.
+- **A bundle run not told**: run from the bundle without `HAICC_REPORT_FOLDER`, it has no package folder, so it writes nothing, its report in its answer.
+- **Its footer by content**: the readable report's last sentence names its `<set>.json` and who wrote it: the pre-release with `content`, a development run without.
+- **The format written in**: `lib/report.js`'s `render` is written into each `main.js` it generates, `lib/report.js` its one home.
 - **A handler's exec**: the caller's, its `log` and `step` kept.
 - **dry-run passed on**: `--dry-run` goes to every handler.
 - **A documentation package**: its `main.js` is a stub with no modules.
 - **Known issue**: a package takes all the generic tests, not only those it needs.
+- **Known issue**: a single unit named by a path (`bundle/test modules/<org>/<module>`) writes its report into nested folders a bundle does not count as a report, and a refusal by a name that cannot name a folder, or in the `/test/<x>` form, gives only its answer.
+- **Known issue**: the generator names the package's organisation by its own copy of `package-bundle.js`'s rule, importing it being circular.
 - **Known issue**: the tests are not yet invoked through a local `bundle` protocol.
 - **Known issue**: the `## Links` generator is not yet implemented in the build; a page's links are written by hand until it is.
 - **Known issue**: the ownership check ("None refused") is run by no action yet, wired in when packages declare their `owns`.

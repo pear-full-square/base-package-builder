@@ -5,11 +5,13 @@
 // names the bundle's content and passed, it is current and nothing is run.
 // Else its full set is run from the bundle, a process with the Bare
 // running (bundle/test full, a standalone run: HAICC_BUILD set, here and in
-// its environment; SOURCES the sources folder; its unit lines on standard
-// error, its answer the last line of standard output, the result its
-// report attachment), the report written (passed or not; full.json, and
-// full.md, the same to read), and the package bundled again with it: a
-// release holds the report of its own pre-release.
+// its environment; SOURCES the sources folder; HAICC_REPORT_FOLDER the
+// package's folder and HAICC_REPORT_CONTENT the bundle's content; its unit
+// lines on standard error, its answer the last line of standard output),
+// the run writing the report itself
+// (passed or not; full.json, and full.md, the same to read), and the
+// package bundled again with it: a release holds the report of its own
+// pre-release. This tool writes no report.
 // Nothing changed, nothing rerun: the same bundle comes out.
 //   bare package-test.js <package folder>... [--out=<folder>] [--force] [--root=<folder>] [--hosts=<platform>,...]
 //     --force   run the set even when the report is current
@@ -27,11 +29,11 @@
 // handler mapping, said on stderr; the packages after it not built).
 import process from 'bare-process'
 import os from 'bare-os'
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'bare-fs'
-import { join, resolve, basename, dirname } from 'bare-path'
+import { readFileSync } from 'bare-fs'
+import { join, resolve, basename } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
-import { REPORT, READABLE, statusOf, reportOf, render, failureLine } from './lib/report.js'
+import { statusOf, failureLine } from './lib/report.js'
 import { assemble } from './package-assemble.js'
 import { bundle, orgOf } from './package-bundle.js'
 
@@ -67,33 +69,21 @@ export async function preRelease ({ args, print, printError }) {
     if (!entry) return 2
     let report = 'current'
     if (force || statusOf(folder, entry.content) !== 'current') {
-      // the full set, from the bundle, each unit its own process: its answer the last line, the result its report
-      const env = { ...Object.fromEntries(Object.keys(process.env).map(k => [k, process.env[k]])), SOURCES: out, HAICC_BUILD: os.getEnv('HAICC_BUILD') }
+      // the full set, from the bundle, each unit its own process: its answer the last line; the run writes the report, told the folder and the content
+      const env = { ...Object.fromEntries(Object.keys(process.env).map(k => [k, process.env[k]])), SOURCES: out, HAICC_BUILD: os.getEnv('HAICC_BUILD'), HAICC_REPORT_FOLDER: folder, HAICC_REPORT_CONTENT: entry.content }
       const ran = spawnSync(os.execPath(), [join(out, entry.file), 'bundle/test', 'full'], { stdio: ['ignore', 'pipe', 'inherit'], env })
       let answer = null
       // catch: no answer line (the run broke off): none
       try { answer = JSON.parse(ran.stdout.toString().trim().split('\n').at(-1)) } catch { answer = null }
       const reported = answer?.attachments?.find(a => a.name === 'report')?.value ?? null
-      // no report (refused, its units not run, the run broken off): not passed, no units, why said
-      const result = reported ?? { ok: false, units: [] }
+      // no report attached (refused, its units not run, the run broken off): why said
       if (!reported) printError(`${name}: bundle/test full: ${answer?.message ?? 'no answer: the run broke off'}`)
-      mkdirSync(join(folder, dirname(REPORT)), { recursive: true })
-      const r = { package: name, content: entry.content, bare: Bare.version, date: new Date().toISOString(), set: 'full', ok: result.ok === true, units: result.units ?? [] }
-      writeFileSync(join(folder, REPORT), JSON.stringify(r, null, 2) + '\n')
-      writeFileSync(join(folder, READABLE), render(r))
       report = 'written'
       // bundled again, the report in it: its content the same, by what the hash leaves out
       const again = await build(folder)
       if (again.content !== entry.content) throw new Error(`${name}: its content changed by adding the report (${entry.content} -> ${again.content})`)
       entry = again
-      for (const u of result.units ?? []) if (!u.ok) printError(`${name}: ${u.unit}: ${(u.failures ?? []).map(failureLine).join('; ') || 'failed'}`)
-    }
-    // the report to read: there, and as the report says (written again when
-    // not, nothing run; the bundle built again to hold it)
-    else {
-      const r = reportOf(folder)
-      const text = render(r)
-      if (!existsSync(join(folder, READABLE)) || readFileSync(join(folder, READABLE), 'utf8') !== text) { writeFileSync(join(folder, READABLE), text); entry = await build(folder) }
+      for (const u of reported?.units ?? []) if (!u.ok) printError(`${name}: ${u.unit}: ${(u.failures ?? []).map(failureLine).join('; ') || 'failed'}`)
     }
     const ok = statusOf(folder, entry.content) === 'current'
     if (!ok) failed++

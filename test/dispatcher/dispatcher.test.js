@@ -9,14 +9,16 @@
 // one in situ) and sets. Run from its folder (bare main.js,
 // HAICC_BUILD only where a case sets it), imported (its main.js), and from
 // its bundle (package-bundle.js into a sources folder of its own, the
-// running platform its host). Removed after.
+// running platform its host). Its test run the one writer of its report
+// (test-reports/<set>/), seen in the package's folder, and from the bundle
+// in the folder HAICC_REPORT_FOLDER names. Removed after.
 import test, { hook } from 'brittle'
-import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, symlinkSync } from 'bare-fs'
+import { mkdirSync, rmSync, writeFileSync, readFileSync, readdirSync, existsSync, symlinkSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import { fileURLToPath, pathToFileURL } from 'bare-url'
 import { spawn } from 'bare-subprocess'
 import os from 'bare-os'
-import { writeDispatcher, bundlePackage } from '../../index.js'
+import { writeDispatcher, bundlePackage, render } from '../../index.js'
 import { standIn, platform, put, standInExec } from '../stand-in.js'
 
 const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -24,10 +26,14 @@ const { root: top } = standIn('dispatcher-')
 const pkg = join(top, 'stand-in')
 
 // A process run to its end: its exit code, its lines (standard output,
-// standard error). HAICC_BUILD only when build is asked for.
-function bare (args, cwd = top, { build = false } = {}) {
-  const env = Object.fromEntries(os.getEnvKeys().filter(k => k !== 'HAICC_BUILD').map(k => [k, os.getEnv(k)]))
+// standard error). HAICC_BUILD only when build is asked for; the
+// report's variables only as given (told: HAICC_REPORT_FOLDER and
+// HAICC_REPORT_CONTENT).
+const REPORT_VARS = ['HAICC_BUILD', 'HAICC_REPORT_FOLDER', 'HAICC_REPORT_CONTENT']
+function bare (args, cwd = top, { build = false, told = {} } = {}) {
+  const env = Object.fromEntries(os.getEnvKeys().filter(k => !REPORT_VARS.includes(k)).map(k => [k, os.getEnv(k)]))
   if (build) env.HAICC_BUILD = '1'
+  Object.assign(env, told)
   return new Promise(resolve => {
     const child = spawn(os.execPath(), args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
@@ -115,6 +121,12 @@ put(pkg, 'test/full.json', { description: 'every test', tests: ['own', 'modules'
 put(pkg, 'test/bad.json', { description: 'one fails', tests: ['own', 'broken'] })
 put(pkg, 'test/situ.json', { description: 'in situ', tests: ['own', 'thing-in-situ'] })
 put(pkg, 'test/outer.json', { description: 'a set naming the in-situ set', tests: ['own', 'situ'] })
+// Its failures other than a failing test: a test that throws, a unit where
+// no test runs; a set each.
+put(pkg, 'test/thrower/run.js', `import test from '${brittle}'\ntest('it throws', () => { throw new Error('it threw') })\n`)
+put(pkg, 'test/empty/run.js', '// no test here\n')
+put(pkg, 'test/thrown.json', { description: 'a test throws', tests: ['own', 'thrower'] })
+put(pkg, 'test/nothing.json', { description: 'no test runs', tests: ['empty'] })
 writeDispatcher(pkg)
 
 test('the stand-in assembled: its own modules, its dispatcher', (t) => {
@@ -401,6 +413,106 @@ test('a test entry: its units each its own process, their lines on standard erro
   t.alike([r.code, answerOf(r).message.startsWith('Refused: bundle/test nope, no such unit')], [2, true], 'no such unit: refused')
   r = await main(['/test/full'])
   t.alike(answerOf(r).units.map(u => u.unit), ['/test/own', '/test/modules/fixture/handlers-mod'], 'through the alias: its names as today')
+})
+
+// A set's report in a folder: its data, null when none; its text.
+const reportsIn = folder => existsSync(join(folder, 'test-reports')) ? readdirSync(join(folder, 'test-reports')).sort() : []
+const dataOf = (folder, set) => existsSync(join(folder, 'test-reports', set, `${set}.json`)) ? JSON.parse(readFileSync(join(folder, 'test-reports', set, `${set}.json`), 'utf8')) : null
+const textOf = (folder, set) => existsSync(join(folder, 'test-reports', set, `${set}.md`)) ? readFileSync(join(folder, 'test-reports', set, `${set}.md`), 'utf8') : null
+// The package's test reports emptied, as development keeps them.
+const emptied = () => rmSync(join(pkg, 'test-reports'), { recursive: true, force: true })
+
+test('its test run the one writer, from the package: a failing set writes test-reports/<set>/<set>.json and <set>.md, without content, <set>.md render of <set>.json; the units nothing', async (t) => {
+  emptied()
+  const r = await main(['bundle/test', 'bad'], { build: true })
+  t.is(r.code, 1, 'a unit failed: exit 1')
+  const data = dataOf(pkg, 'bad')
+  t.ok(data, 'test-reports/bad/bad.json written')
+  t.alike([data?.set, data?.ok, data?.units?.map(u => u.ok)], ['bad', false, [true, false]], 'its set, not passed, each unit')
+  t.is(data?.content, undefined, 'a development report: no content')
+  t.is(textOf(pkg, 'bad'), data && render(data), 'test-reports/bad/bad.md: render of bad.json')
+  t.alike(reportsIn(pkg), ['bad'], 'the units, each its own process: nothing written')
+  emptied()
+  await main(['/test/bad'])
+  t.is(dataOf(pkg, 'bad')?.ok, false, '/test/bad, a set by its / form: written alike')
+  t.alike(reportsIn(pkg), ['bad'], 'its units: nothing written')
+})
+
+test('its set\'s report cleared first: test-reports/<set>/ removed before the run', async (t) => {
+  emptied()
+  put(pkg, 'test-reports/bad/older.md', 'an older report\n')
+  await main(['bundle/test', 'bad'])
+  t.absent(existsSync(join(pkg, 'test-reports', 'bad', 'older.md')), 'what was there before: removed')
+  t.ok(dataOf(pkg, 'bad'), 'its report written')
+})
+
+test('a passing set from the package: nothing written, its report there before removed', async (t) => {
+  emptied()
+  put(pkg, 'test-reports/full/full.json', { set: 'full', ok: false, units: [] })
+  put(pkg, 'test-reports/full/full.md', 'an older report\n')
+  const r = await main(['bundle/test', 'full'])
+  t.is(r.code, 0, 'passed: exit 0')
+  t.absent(existsSync(join(pkg, 'test-reports', 'full')), 'test-reports/full/ removed')
+  t.alike(reportsIn(pkg), [], 'nothing written')
+})
+
+test('every failure reported: a thrown error, a unit where no test ran, a refused set', async (t) => {
+  emptied()
+  let r = await main(['bundle/test', 'thrown'])
+  t.is(r.code, 1, 'a thrown error: exit 1')
+  let data = dataOf(pkg, 'thrown')
+  t.alike([data?.ok, data?.units?.map(u => u.ok)], [false, [true, false]], 'a thrown error: written, a failure')
+  t.ok(data?.units?.[1]?.failures?.length, 'a thrown error: its failure in the report')
+  r = await main(['bundle/test', 'nothing'])
+  t.is(r.code, 1, 'no test ran: exit 1')
+  data = dataOf(pkg, 'nothing')
+  t.alike([data?.ok, data?.units?.map(u => u.ok)], [false, [false]], 'no test ran: written, a failure')
+  t.ok(data?.units?.[0]?.failures?.length, 'no test ran: its failure in the report')
+  r = await main(['bundle/test', 'nope'])
+  t.is(r.code, 2, 'a refused set: exit 2')
+  data = dataOf(pkg, 'nope')
+  t.is(data?.ok, false, 'a refused set: test-reports/nope/nope.json written, ok false')
+  t.is(textOf(pkg, 'nope'), data && render(data), 'a refused set: nope.md render of nope.json')
+  t.alike(reportsIn(pkg), ['nope', 'nothing', 'thrown'], 'the sets\' reports, no unit\'s')
+})
+
+test('a single unit alone: bundle/test <unit> writes test-reports/<unit>/; /test/<name>, a unit\'s own path, nothing', async (t) => {
+  emptied()
+  let r = await main(['bundle/test', 'broken'])
+  t.is(r.code, 1, 'bundle/test broken: exit 1')
+  t.alike([dataOf(pkg, 'broken')?.set, dataOf(pkg, 'broken')?.ok], ['broken', false], 'bundle/test broken: test-reports/broken/broken.json')
+  t.ok(textOf(pkg, 'broken'), 'and broken.md')
+  emptied()
+  r = await main(['/test/broken'])
+  t.not(r.code, 0, '/test/broken: failed')
+  t.alike(reportsIn(pkg), [], '/test/broken: nothing written')
+})
+
+test('from the bundle: told HAICC_REPORT_FOLDER and HAICC_REPORT_CONTENT, a report always, with that content, its set\'s report cleared first; not told, nothing written, its report in its answer', async (t) => {
+  emptied()
+  const entry = await bundlePackage({ folder: pkg, out: join(top, 'report-sources'), root: top, hosts: [platform] })
+  const file = join(top, 'report-sources', entry.file)
+  const told = join(top, 'told')
+  mkdirSync(told, { recursive: true })
+  const env = { HAICC_REPORT_FOLDER: told, HAICC_REPORT_CONTENT: entry.content }
+  put(told, 'test-reports/full/older.md', 'an older report\n')
+  let r = await bare([file, 'bundle/test', 'full'], top, { build: true, told: env })
+  t.is(r.code, 0, 'passed: exit 0')
+  t.absent(existsSync(join(told, 'test-reports', 'full', 'older.md')), 'its set\'s report cleared first: what was there before in the folder told removed')
+  let data = dataOf(told, 'full')
+  t.alike([data?.set, data?.ok, data?.content], ['full', true, entry.content], 'passed: test-reports/full/full.json written in the folder told, with the content told')
+  t.is(textOf(told, 'full'), data && render(data), 'full.md: render of full.json')
+  r = await bare([file, 'bundle/test', 'bad'], top, { build: true, told: env })
+  t.is(r.code, 1, 'failed: exit 1')
+  data = dataOf(told, 'bad')
+  t.alike([data?.set, data?.ok, data?.content], ['bad', false, entry.content], 'failed: test-reports/bad/bad.json written, with the content told')
+  t.alike(reportsIn(told), ['bad', 'full'], 'the sets\' reports, no unit\'s')
+  const untold = join(top, 'untold')
+  mkdirSync(untold, { recursive: true })
+  r = await bare([file, 'bundle/test', 'bad'], untold, { build: true })
+  t.is(r.code, 1, 'not told, failed: exit 1')
+  t.is(answerOf(r).attachments[0]?.value?.ok, false, 'not told: its report in its answer')
+  t.alike([reportsIn(untold), reportsIn(pkg)], [[], []], 'not told: nothing written, where it runs nor in the package')
 })
 
 test('bundle/deploy: the structure last, its steps on standard error; refused without deploy.js or a folder', async (t) => {
