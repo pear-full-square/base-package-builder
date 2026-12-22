@@ -1,4 +1,4 @@
-// base-update: bundle/base-update, a package brought up to its base, from
+// base-update: package/base-update, a package brought up to its base, from
 // sources (README.md beside it; lib/generic.js): the base folders, each
 // file written into the package where it differs from the base's
 // repository, the subfolders the package declares owned kept; the base's

@@ -15,7 +15,7 @@ import os from 'bare-os'
 import Bundle from 'bare-bundle'
 import { bundlePackage } from '../../index.js'
 import { isLicence, thirdPartyOf } from '../../package-bundle.js'
-import { standIn, put, platform } from '../stand-in.js'
+import { standIn, put, platform, withDispatcher } from '../stand-in.js'
 
 const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const { root } = standIn('licences-')
@@ -23,6 +23,7 @@ const pkg = join(root, 'stand-in')
 const nm = join(pkg, 'modules', 'node_modules')
 
 put(pkg, 'package.json', { type: 'module', modules: [], assemble: { omit: ['omitted-c'] } })
+withDispatcher(pkg)
 put(pkg, 'run.js', [
   "import a from './modules/node_modules/reached-a/index.js'",
   "import c from './modules/node_modules/omitted-c/index.js'",

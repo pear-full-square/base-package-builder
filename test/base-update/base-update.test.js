@@ -1,4 +1,4 @@
-// external/base-update, bundle/base-update: a package's folder brought up
+// external/base-update, package/base-update: a package's folder brought up
 // to its base's repository in sources, both written in a stand-in root,
 // through the handler with a stand-in exec. Removed after.
 import test, { hook } from 'brittle'

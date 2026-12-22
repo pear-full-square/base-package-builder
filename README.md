@@ -10,20 +10,21 @@ The one-package tools: a package built and pre-released, its structure, its base
 
 ## Tools
 
-- **package-assemble.js**: writes a package's `modules/` from the modules its `package.json` names, all the way down, then its dispatcher.
-- **package-bundle.js**: writes a package as a Bare bundle into a sources folder, with its addons and its manifest entry.
-- **package-test.js**: pre-releases a package: its `full` set run from its bundle, told the package's folder and the bundle's content in its environment, `HAICC_REPORT_FOLDER` and `HAICC_REPORT_CONTENT`, the run writing the report into the package.
+- **package/assemble**: writes a package's `modules/` from the modules its `package.json` names, all the way down, then copies `main.js` and writes `include.js` and every page's `## Links`.
+- **package/bundle**: writes a package as a Bare bundle into a sources folder, packed from its `include.js`, with its addons and its manifest entry.
+- **package/test**: pre-releases a package: its `full` set run from its bundle, told the package's folder and the bundle's content in its environment, `HAICC_REPORT_FOLDER` and `HAICC_REPORT_CONTENT`, the run writing the report into the package.
 - **A current report**: a report naming the bundle's content and passed runs nothing, `--force` running it anyway.
 - **Rebundled with its report**: the package is bundled again with its report, its content the same.
 - **Its answer**: a line a package, its report `current` or `written`.
-- **Run**: each tool is a function and a program, run with Bare from this folder, the root the current folder by default.
-- **Their actions**: the protocol `bundle`'s handlers, in `external/`.
+- **Its failures**: the run's answer message printed as it is, its failure lines in it, the pre-release rendering none of its own.
+- **The scripts, wrappers**: `package-assemble.js`, `package-bundle.js` and `package-test.js` run the three handlers, each a program run with Bare from this folder, the root the current folder by default.
+- **Their actions**: the protocols `package`'s and `bundle`'s handlers, in `external/`.
 
 ## Usage
 
-- **Assemble**: `bare package-assemble.js <package folder> [--root=<folder>]`.
-- **Bundle**: `bare package-bundle.js <package folder> [--out=<folder>] [--org=<org>] [--root=<folder>] [--hosts=<platform>,...]`.
-- **Pre-release**: `bare package-test.js <package folder>... [--out=<folder>] [--force] [--root=<folder>] [--hosts=<platform>,...]`.
+- **Assemble**: `bare package-assemble.js <package folder> [--root=<folder>]`, or `package/assemble`.
+- **Bundle**: `bare package-bundle.js <package folder> [--out=<folder>] [--org=<org>] [--root=<folder>] [--hosts=<platform>,...]`, or `package/bundle`.
+- **Pre-release**: `bare package-test.js <package folder>... [--out=<folder>] [--force] [--root=<folder>] [--hosts=<platform>,...]`, or `package/test`.
 - **Answers**: one line of JSON each, exit 0 done, 1 a test failed, 2 refused.
 
 ## Protocols and handlers
@@ -47,28 +48,31 @@ The one-package tools: a package built and pre-released, its structure, its base
 
 ## The dispatcher
 
-- **Written from the mapping**: `lib/dispatcher.js` writes a package's `main.js` from `handlers/mapping/mapping.json`.
-- **The entries checked**: each entry's fields, its handler's module carried and its function exported, one refused nothing written.
-- **The reserved entries**: `bundle/run`, `bundle/deploy` and `bundle/test <unit>`, generated from what the package has.
+- **Fixed, the same in every package**: a package's `main.js` is the builder's `dispatcher/main.js`, copied to its root by `package/assemble`, nothing generated in it.
+- **Normal code**: `main.js` and the dispatcher's code import what they need, `dispatcher/` the builder's base folder, every package carrying its own copy by its base update.
+- **Read at run time**: the mapping, `handlers/mapping/mapping.json`; the handlers, each imported by its entry's path; the tests, each test folder's `run.js` and each carried module's unit tests; the sets, `test/<set>.json`; from the package's folder, or from the bundle's own files when run from it.
+- **The mapping trusted**: checked once, at assembly and at bundling (`checkMapping`): each entry's fields, its handler's module carried and its function exported, one refused nothing written; at run time read as it is.
+- **The include file**: `include.js`, written by `package/assemble`, an `import` a line for every own `.js` file but `example/`, `modules/node_modules/`, itself and `dispatcher/main.js` (its imports resolve from the root only, its copy `main.js` imported), sorted, the same at every run.
+- **Packed from it**: `package/bundle` hands `include.js` to `bare-pack` as its entry, so every file is packed with its imports resolved, and sets the bundle's main back to `main.js`; `include.js` is never run.
+- **The reserved entries**: `bundle/run`, `bundle/deploy` and `bundle/test <unit>`, answered by `main.js` from what the package has.
 - **Its tests**: the generic ones in `test/generic/`, its own in `test/specific/`, each a unit run in its own process.
 - **Its own tests in the sets**: each test in `test/specific/` goes first into `validate` and `full`, one named `<name>-in-situ` into `validate-in-situ`.
 - **Its test run the one writer**: the run of a set, `bundle/test <set>` or `/test/<set>`, writes its report, `test-reports/<set>/<set>.json` and `<set>.md`; the units, each its own process, write nothing.
-- **By where it starts**: from the package, development, its report written only on failure; from the bundle, the pre-release, always, into `HAICC_REPORT_FOLDER` and with `HAICC_REPORT_CONTENT`, which `package-test.js` sets.
+- **By where it starts**: from the package, development, its report written only on failure; from the bundle, the pre-release, always, into `HAICC_REPORT_FOLDER` and with `HAICC_REPORT_CONTENT`, which `package/test` sets.
 - **Its set's report cleared first**: the run removes `test-reports/<set>/` before it runs, so an older report never stands for a run broken off.
 - **Every failure reported**: a failing test, a unit where no test ran, a thrown error and a refused set are each a failure in the report.
 - **A single unit alone**: `bundle/test <unit>` writes `test-reports/<unit>/`; `/test/<name>`, a unit's own path, writes nothing.
 - **A development report without content**: a run from the package has no bundle, so its report carries no `content`, and its readable report no Content row.
 - **A bundle run not told**: run from the bundle without `HAICC_REPORT_FOLDER`, it has no package folder, so it writes nothing, its report in its answer.
 - **Its footer by content**: the readable report's last sentence names its `<set>.json` and who wrote it: the pre-release with `content`, a development run without.
-- **The format written in**: `lib/report.js`'s `render` is written into each `main.js` it generates, `lib/report.js` its one home.
+- **The report's format**: `dispatcher/report.js`'s `render` and `failureLine`, imported by `main.js`, their one home.
+- **A report read against a bundle**: `lib/report.js`, its `statusOf` read by the release.
 - **A handler's exec**: the caller's, its `log` and `step` kept.
 - **dry-run passed on**: `--dry-run` goes to every handler.
-- **A documentation package**: its `main.js` is a stub with no modules.
+- **A documentation package**: the same `main.js`, its mapping empty, its tests its entries.
 - **Known issue**: a package takes all the generic tests, not only those it needs.
 - **Known issue**: a single unit named by a path (`bundle/test modules/<org>/<module>`) writes its report into nested folders a bundle does not count as a report, and a refusal by a name that cannot name a folder, or in the `/test/<x>` form, gives only its answer.
-- **Known issue**: the generator names the package's organisation by its own copy of `package-bundle.js`'s rule, importing it being circular.
 - **Known issue**: the tests are not yet invoked through a local `bundle` protocol.
-- **Known issue**: the `## Links` generator is not yet implemented in the build; a page's links are written by hand until it is.
 - **Known issue**: the ownership check ("None refused") is run by no action yet, wired in when packages declare their `owns`.
 - **Known issue**: an apostrophe in a test's title or message breaks the dispatcher's reading of the run's output.
 
@@ -92,9 +96,16 @@ The one-package tools: a package built and pre-released, its structure, its base
 - **Added as implemented**: AVRO, types and git layers become components as they are implemented.
 - **The builder's folder**: a component's folder is the builder's, holding its documentation.
 - **The package's subfolder**: a package's content sits in a subfolder it declares owned: `handlers/mapping/`, `protocols/<protocol>/`, `test/specific/`, `test-reports/<set>/`.
-- **Generated output**: `main.js`, `modules/`'s page and `third-party.json`, the test reports, and every page's `## Links`.
+- **Generated output**: the include file, `modules/`'s page and `third-party.json`, the test reports, and every page's `## Links`.
+- **Copied, not generated**: `main.js`, the builder's `dispatcher/main.js`, the same in every package.
 - **Overwritten by the build**: an edit to generated output is overwritten at the next build, which comes before test and release.
-- **Links generated**: a page's `## Links` is written at build, a line a subfolder, its page's title and summary, over the package's full structure.
+- **Links generated**: a page's `## Links` is written by `package/assemble`, over the package's full structure, every page but those under `modules/`.
+- **A line a subfolder**: `- [<name>](<name>/): <one-liner>`, for each folder below with a page, its one-liner its first paragraph; a page with none, `- [<name>](<name>/)`.
+- **Their order kept**: the lines in the order the page has them, a new folder's added after them in name order, a gone folder's dropped, so a second run writes the same.
+- **Jump links kept**: a link to a page further down (README rule 8) is kept as it is, after the generated lines.
+- **No folder below, no menu**: a page with no folder below and no jump link has no `## Links`.
+- **The exceptions**: `mrepo/`'s layers, with no page of their own, give no line; `modules/README.md` is written with the modules, a line a module.
+- **A derived package's**: its base folders' pages carry its own menus, written by its own build.
 - **The rest by hand**: the rest of a page is written by hand.
 - **Pushed as it is**: generated output goes down with its folder as it is, the base's build writing it again.
 - **Its content the package's**: generated output holds the package's own content, written again by each package's build.

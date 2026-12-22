@@ -1,8 +1,8 @@
 # diff
 
-The handler of `bundle/diff`: a package's build against its release: the same, what differs, new, or not built.
+The handler of `package/diff`: a package against its release bundle: the same, what differs, or not released.
 
 ## Function
 
 - **Form**: `diff(exec, { args, flags })`.
-- **The same content**: the manifest entries' `content` equal, the bundles compared file by file otherwise.
+- **File by file**: the package's files read against its release bundle's, set aside the third-party code and licences a bundle adds, its addons and the test reports.

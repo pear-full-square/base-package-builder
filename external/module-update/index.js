@@ -1,4 +1,4 @@
-// module-update: bundle/module-update, a package's modules brought up to
+// module-update: package/module-update, a package's modules brought up to
 // their repositories, from sources (README.md beside it): each platform
 // module the package carries (modules/<org>/<module>/, the third-party code
 // apart) against its repository in the modules folder as it is, what is

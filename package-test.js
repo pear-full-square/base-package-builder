@@ -1,99 +1,37 @@
-// A package's pre-release: its final test run, and the report that proves
-// it. For each package: assembled and bundled into the sources
-// (package-assemble.js, package-bundle.js, in this process, their own lines
-// kept off this output); when its test report (test-reports/full/full.json)
-// names the bundle's content and passed, it is current and nothing is run.
-// Else its full set is run from the bundle, a process with the Bare
-// running (bundle/test full, a standalone run: HAICC_BUILD set, here and in
-// its environment; SOURCES the sources folder; HAICC_REPORT_FOLDER the
-// package's folder and HAICC_REPORT_CONTENT the bundle's content; its unit
-// lines on standard error, its answer the last line of standard output),
-// the run writing the report itself
-// (passed or not; full.json, and full.md, the same to read), and the
-// package bundled again with it: a release holds the report of its own
-// pre-release. This tool writes no report.
-// Nothing changed, nothing rerun: the same bundle comes out.
+// A package's pre-release, as a program: a thin wrapper over the handler of
+// package/test (external/test, its README.md and its header: what it runs
+// and writes, and why).
 //   bare package-test.js <package folder>... [--out=<folder>] [--force] [--root=<folder>] [--hosts=<platform>,...]
-//     --force   run the set even when the report is current
-//     --root    the root the packages are built from (package-assemble.js,
-//               package-bundle.js), its sources/ the default out; the
-//               current folder by default
-//     --hosts   the platforms the bundles' addons are resolved for
-//               (package-bundle.js); the root's by default (its
-//               package.json's assemble.platforms)
-// One line a package: { package, report, ok, content }, report one of
-// current (nothing run), written; a failing unit named on stderr.
-// preRelease({ args, print, printError }), the program, is exported: its
-// exit code its answer (0 every one passed, 1 one did not, 2 no package
-// folder given, or a package refused by its assembly or its bundling: its
-// handler mapping, said on stderr; the packages after it not built).
+// Its arguments a form's, as the dispatcher reads them (--<name>=<value>,
+// --<name>), the handler run with an exec of its own: its log at error
+// (a run not passed, its answer message, a line each) on standard error,
+// the rest kept off this output. One line of JSON a package, its step
+// package's: { package, report, ok, content }, report one of current
+// (nothing run), written. preRelease({ args, print, printError }), the
+// program, is exported: its exit code its answer (0 every one passed, 1
+// one did not, 2 refused: no package folder given, or a package refused by
+// its assembly or its bundling, its handler mapping, said on stderr; the
+// packages after it not built).
 import process from 'bare-process'
-import os from 'bare-os'
-import { readFileSync } from 'bare-fs'
-import { join, resolve, basename } from 'bare-path'
+import { resolve } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
-import { spawnSync } from 'bare-subprocess'
-import { statusOf, failureLine } from './lib/report.js'
-import { assemble } from './package-assemble.js'
-import { bundle, orgOf } from './package-bundle.js'
+import { test as handler } from './external/test/index.js'
+
+const formOf = argv => ({ args: argv.filter(a => !a.startsWith('--')), flags: Object.fromEntries(argv.filter(a => a.startsWith('--')).map(a => a.includes('=') ? [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [a.slice(2), true])) })
 
 // The program: the arguments, a line of standard output, a line of
 // standard error. -> its exit code.
 export async function preRelease ({ args, print, printError }) {
-  const folders = args.filter(a => !a.startsWith('--')).map(a => resolve(a))
-  if (!folders.length) { printError('usage: package-test.js <package folder>... [--out=<folder>] [--force] [--root=<folder>] [--hosts=<platform>,...]'); return 2 }
-  const root = resolve(args.filter(a => a.startsWith('--root=')).at(-1)?.slice('--root='.length) || '.')
-  const out = resolve(args.find(a => a.startsWith('--out='))?.slice(6) ?? join(root, 'sources'))
-  const hosts = args.filter(a => a.startsWith('--hosts=')).at(-1)
-  const force = args.includes('--force')
-  const quiet = () => {}
-  // a standalone run: HAICC_BUILD set here, and in the environment the bundle is run with
-  if (!os.hasEnv('HAICC_BUILD')) os.setEnv('HAICC_BUILD', '1')
-
-  async function build (folder) {
-    const org = orgOf(folder)
-    // refused (2: its handler mapping, said on stderr): null
-    const assembled = assemble({ args: [folder, `--root=${root}`], print: quiet, printError })
-    if (assembled === 2) return null
-    if (assembled !== 0) throw new Error(`failed: package-assemble.js ${folder}`)
-    const bundled = await bundle({ args: [folder, `--out=${out}`, `--org=${org}`, `--root=${root}`, ...(hosts ? [hosts] : [])], print: quiet, printError })
-    if (bundled === 2) return null
-    if (bundled !== 0) throw new Error(`failed: package-bundle.js ${folder}`)
-    return JSON.parse(readFileSync(join(out, org, 'manifest.json'), 'utf8')).packages[`${org}/${basename(folder)}`]
-  }
-
   let failed = 0
-  for (const folder of folders) {
-    const name = `${orgOf(folder)}/${basename(folder)}`
-    let entry = await build(folder)
-    if (!entry) return 2
-    let report = 'current'
-    if (force || statusOf(folder, entry.content) !== 'current') {
-      // the full set, from the bundle, each unit its own process: its answer the last line; the run writes the report, told the folder and the content
-      const env = { ...Object.fromEntries(Object.keys(process.env).map(k => [k, process.env[k]])), SOURCES: out, HAICC_BUILD: os.getEnv('HAICC_BUILD'), HAICC_REPORT_FOLDER: folder, HAICC_REPORT_CONTENT: entry.content }
-      const ran = spawnSync(os.execPath(), [join(out, entry.file), 'bundle/test', 'full'], { stdio: ['ignore', 'pipe', 'inherit'], env })
-      let answer = null
-      // catch: no answer line (the run broke off): none
-      try { answer = JSON.parse(ran.stdout.toString().trim().split('\n').at(-1)) } catch { answer = null }
-      const reported = answer?.attachments?.find(a => a.name === 'report')?.value ?? null
-      // no report attached (refused, its units not run, the run broken off): why said
-      if (!reported) printError(`${name}: bundle/test full: ${answer?.message ?? 'no answer: the run broke off'}`)
-      report = 'written'
-      // bundled again, the report in it: its content the same, by what the hash leaves out
-      const again = await build(folder)
-      if (again.content !== entry.content) throw new Error(`${name}: its content changed by adding the report (${entry.content} -> ${again.content})`)
-      entry = again
-      for (const u of reported?.units ?? []) if (!u.ok) printError(`${name}: ${u.unit}: ${(u.failures ?? []).map(failureLine).join('; ') || 'failed'}`)
-    }
-    const ok = statusOf(folder, entry.content) === 'current'
-    if (!ok) failed++
-    print(JSON.stringify({ package: name, report, ok, content: entry.content }))
-  }
+  const kept = line => { if (!line.ok) failed++; print(JSON.stringify(line)) }
+  const exec = { log: (level, event, line) => { if (level === 'error') printError(line) }, step: async (event, said, fn) => { const r = await fn(); if (event === 'package') kept(r); return r } }
+  // catch: the handler's refusal: its message on standard error, exit 2
+  try { await handler(exec, formOf(args)) } catch (err) { printError(err.message); return 2 }
   return failed ? 1 : 0
 }
 
 // Started as the program (not imported).
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
-  // console: the program's output: a line a package on standard output; a failing unit, the usage on standard error
+  // console: the program's output: a line a package on standard output; a run not passed, a refusal on standard error
   process.exitCode = await preRelease({ args: process.argv.slice(2), print: line => console.log(line), printError: line => console.error(line) })
 }

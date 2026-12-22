@@ -1,6 +1,6 @@
 # base-update
 
-The handler of `bundle/base-update`: a package's base folders brought up from sources.
+The handler of `package/base-update`: a package's base folders brought up from sources.
 
 ## Function
 

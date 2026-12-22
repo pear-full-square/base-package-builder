@@ -1,6 +1,6 @@
 # module-update
 
-The handler of `bundle/module-update`: a package's modules brought up from their repositories.
+The handler of `package/module-update`: a package's modules brought up from their repositories.
 
 ## Function
 

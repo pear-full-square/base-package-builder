@@ -1,4 +1,4 @@
-// external/module-update, bundle/module-update: a package's folder carrying
+// external/module-update, package/module-update: a package's folder carrying
 // two platform modules and third-party code, brought up to the modules'
 // repositories in sources, both written in a stand-in root, through the
 // handler with a stand-in exec. Removed after.

@@ -3,7 +3,7 @@
 // against the first, and said(d), the same in lines, shared with diff.
 import { readFileSync } from 'bare-fs'
 import Bundle from 'bare-bundle'
-import { isReport } from '../../package-bundle.js'
+import { isReport } from '../bundle/index.js'
 
 // A bundle's addons: what its resolutions name, each platform's, sorted.
 const addonsOf = b => [...new Set(Object.values(b.resolutions).flatMap(m => Object.values(m || {})).flatMap(v => v?.addon ? Object.values(v.addon) : []))].sort()

@@ -13,7 +13,6 @@
   },
   "status": "active",
   "pending": [
-    "Its actions are the handlers compare, diff, validate, base-diff, base-push, base-update, module-push and module-update; assemble, bundle and pre-release are not yet: they run as programs from the module's folder or as the package's run.js.",
     "A bundle's commit is the root's HEAD, not the package's own repository's."
   ]
 }

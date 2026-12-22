@@ -4,14 +4,16 @@
 // one the tests resolve from (the root's, or a package's
 // modules/node_modules); and the running platform, the host its bundles are
 // made for. Removed by the test after. And a stand-in exec, a
-// handler's execution context: its log and step only; and a stand-in
-// bundle, a file of the files given.
+// handler's execution context: its log and step only; a stand-in
+// bundle, a file of the files given; and the dispatcher a stand-in package
+// takes, as its base update gives it: the carrying package's dispatcher/.
 import { mkdirSync, writeFileSync, mkdtempSync, existsSync, symlinkSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import os from 'bare-os'
 import { spawnSync } from 'bare-subprocess'
 import Bundle from 'bare-bundle'
+import { copy } from '../lib/copy.js'
 
 export const put = (root, f, v) => { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), typeof v === 'string' ? v : JSON.stringify(v, null, 2) + '\n') }
 export const git = (dir, ...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'init.defaultBranch=main', ...args], { stdio: ['ignore', 'pipe', 'pipe'] }).stdout.toString().trim()
@@ -28,6 +30,23 @@ export function nodeModules () {
     if (up === dir) throw new Error('no node_modules with brittle above the tests')
     dir = up
   }
+}
+
+// The dispatcher's folder: the carrying package's dispatcher/, the nearest
+// above this folder with a main.js.
+export function dispatcherFolder () {
+  let dir = dirname(fileURLToPath(import.meta.url))
+  for (;;) {
+    if (existsSync(join(dir, 'dispatcher', 'main.js'))) return join(dir, 'dispatcher')
+    const up = dirname(dir)
+    if (up === dir) throw new Error('no dispatcher/main.js above the tests')
+    dir = up
+  }
+}
+// A stand-in package's dispatcher/, as its base update gives it. -> the package.
+export function withDispatcher (pkg) {
+  copy(dispatcherFolder(), join(pkg, 'dispatcher'))
+  return pkg
 }
 
 // A stand-in root: { root }, its package.json and its node_modules.

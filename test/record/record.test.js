@@ -11,7 +11,7 @@ import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
-import { standIn, put, platform } from '../stand-in.js'
+import { standIn, put, platform, withDispatcher } from '../stand-in.js'
 
 const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
@@ -31,6 +31,7 @@ put(root, 'node_modules/old/package.json', { name: 'old', version: '1.0.0' })
 put(root, 'node_modules/util/package.json', { name: 'real-util', version: '1.0.0', license: 'Apache-2.0' })
 const pkg = join(root, 'an-org', 'p')
 put(pkg, 'package.json', { type: 'module', modules: ['an-org/m'] })
+withDispatcher(pkg)
 const r = spawnSync(os.execPath(), [join(mod, 'package-assemble.js'), pkg, `--root=${root}`], { cwd: mod, stdio: ['ignore', 'pipe', 'pipe'] })
 
 test('third-party.json: each its name, licence and where from (npm, an alias\'s real package, github:<org>/<repo>); no version, commit or integrity, no lockfile read', (t) => {

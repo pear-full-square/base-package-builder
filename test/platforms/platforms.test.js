@@ -18,7 +18,7 @@ import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
 import { bundlePackage } from '../../index.js'
 import { walk } from '../../lib/walk.js'
-import { standIn, put, platform } from '../stand-in.js'
+import { standIn, put, platform, withDispatcher } from '../stand-in.js'
 
 const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const run = (args, cwd = mod) => spawnSync(os.execPath(), args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -43,6 +43,7 @@ const assembled = (name, assemble) => {
   put(root, 'package.json', { workspaces: ['an-org/m'], assemble })
   const pkg = join(root, 'an-org', name)
   put(pkg, 'package.json', { type: 'module', modules: ['an-org/m'], assemble: { platforms: ['os-b'] } })
+  withDispatcher(pkg)
   const r = run([join(mod, 'package-assemble.js'), pkg, `--root=${root}`])
   return { r, out: join(pkg, 'modules') }
 }
@@ -66,6 +67,7 @@ test('assembled for the root\'s platforms: the prebuilds kept, the runtimes made
 const { root: top } = standIn('platforms-bundle-')
 const pkg = join(top, 'an-org', 'stand-in')
 put(pkg, 'package.json', { type: 'module', modules: [] })
+withDispatcher(pkg)
 put(pkg, 'run.js', "import os from './modules/node_modules/bare-os/index.js'\nconsole.log(os.platform())\n")
 const assembledToo = run([join(mod, 'package-assemble.js'), pkg, `--root=${top}`])
 const nm = join(pkg, 'modules', 'node_modules')

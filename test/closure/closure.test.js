@@ -1,12 +1,14 @@
 // lib/closure.js: the closure on the modules found in a modules/ folder
 // (lib/layers.js, modulesIn): a package's modules in miniature, in a stand-in root
-// (stand-in.js). Removed after.
+// (stand-in.js). And every package's closure, its modules none: brittle,
+// carried for its tests, bringing what the fixed main.js imports, read from
+// the carrying package's dispatcher/ (stand-in.js). Removed after.
 import test, { hook } from 'brittle'
-import { rmSync } from 'bare-fs'
+import { rmSync, readdirSync, readFileSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { closure } from '../../lib/closure.js'
 import { modulesIn } from '../../lib/layers.js'
-import { standIn, put } from '../stand-in.js'
+import { standIn, put, nodeModules, dispatcherFolder } from '../stand-in.js'
 
 // A package's modules/ in miniature: two modules (one using the other by
 // name, one by a relative path), a third one nothing uses, third-party code
@@ -44,6 +46,14 @@ test('closure: also carried, omitted left out with what only it brings, a name n
   t.alike(r.modules, ['org/amod', 'org/bmod', 'org/cmod', 'org/lost'])
   t.alike(r.thirdParty, ['dep-z'], 'also: dep-z; omitted: dep-x, and dep-y with it')
   t.alike(r.missing, [{ from: '(also)', name: 'not-there' }, { from: 'org/lost', name: 'nowhere' }, { from: '(start)', name: 'org/none' }], 'missing: an also not there, an import nowhere, a start not a module; the omitted not')
+})
+
+test('every package\'s closure, no module named: brittle also carried, and with it every third-party module the dispatcher imports', (t) => {
+  const dir = dispatcherFolder()
+  const imported = new Set(readdirSync(dir).filter(n => n.endsWith('.js')).flatMap(n => [...readFileSync(join(dir, n), 'utf8').matchAll(/\.\/modules\/node_modules\/([^/'"]+)\//g)].map(m => m[1])))
+  t.ok(['bare-os', 'bare-url', 'bare-path', 'bare-subprocess', 'bare-fs', 'bare-bundle'].every(n => imported.has(n)), 'the dispatcher\'s imports, read from its code')
+  const r = closure({ modules: new Map(), third: nodeModules(), start: [], also: ['brittle'] })
+  t.alike([...imported].filter(n => !r.thirdParty.includes(n)), [], 'each in the closure')
 })
 
 hook('removed', () => rmSync(root, { recursive: true, force: true }))

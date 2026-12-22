@@ -5,7 +5,7 @@ import { join } from 'bare-path'
 import Bundle from 'bare-bundle'
 import { walk } from '../../lib/walk.js'
 import { modulesOf, skipModule } from '../../lib/layers.js'
-import { isLicence, thirdPartyOf } from '../../package-bundle.js'
+import { isLicence, thirdPartyOf } from '../bundle/index.js'
 import { answered } from '../compare/index.js'
 
 const readJson = f => JSON.parse(readFileSync(f, 'utf8'))
