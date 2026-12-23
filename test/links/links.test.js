@@ -6,7 +6,8 @@
 // has no page, its menu gone; mrepo/ with a layer with no page; example/;
 // a page with no folder below; a hidden folder; a carried module whose own
 // page has a menu. modules/README.md a line a module. A second run the
-// same, byte for byte. Removed after.
+// same, byte for byte. Its mapping owned: its protocols/ pages alone, no
+// action's record. Removed after.
 import test, { hook } from 'brittle'
 import { readFileSync, rmSync } from 'bare-fs'
 import { join } from 'bare-path'
@@ -23,7 +24,7 @@ put(m, 'index.js', 'export default 1\n')
 const MODULE_PAGE = '# m\n\nThe module m.\n\n## Links\n\n- [hand](hand/)\n'
 put(m, 'README.md', MODULE_PAGE)
 put(m, 'hand/README.md', '# hand\n\nWritten by hand.\n')
-put(pkg, 'package.json', { type: 'module', modules: ['pear-full-square/m'] })
+put(pkg, 'package.json', { type: 'module', modules: ['pear-full-square/m'], owns: ['handlers/mapping/'] })
 withDispatcher(pkg)
 put(pkg, 'README.md', '# stand-in\n\nA stand-in package.\n\nIts summary.\n\n## Usage\n\n```markdown\n## Links\n\n- [nowhere](nowhere/)\n```\n')
 put(pkg, 'protocols/README.md', '# protocols/\n\nThe protocols.\n\n## Links\n\n- [y](y/): stale\n- [gone](gone/)\n- [x](x/)\n- [deep](x/sub/)\n- not a link\n\n## Notes\n\n- a note\n')
@@ -46,7 +47,7 @@ put(pkg, '.hidden/README.md', '# hidden\n\nNot a page of the package.\n')
 const assembleIt = () => assemble(standInExec(), { protocol: 'package', action: 'assemble', uri: ['.'], args: [pkg], flags: { root } })
 await assembleIt()
 const read = f => readFileSync(join(pkg, f), 'utf8')
-const dispatcherLine = '- [dispatcher](dispatcher/): The dispatcher\'s code: a package\'s `main.js` and what it imports, the same in every package.'
+const dispatcherLine = '- [dispatcher](dispatcher/): The dispatcher\'s code: a package\'s `main.js`, the same in every package.'
 
 test('a page with no menu: a line a folder below with a page, in name order, the first section; a heading in a code block not one', (t) => {
   t.is(read('README.md'), [

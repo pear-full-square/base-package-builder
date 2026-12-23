@@ -1,6 +1,6 @@
 # test
 
-The handler of `package/test`: a package pre-released from its bundle, its report written into it.
+The handler of `package/test`: a package pre-released from its bundle, `full` run, its report written into it.
 
 ## Function
 

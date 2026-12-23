@@ -11,6 +11,7 @@ The tests of base-package-builder, a folder each, on stand-in roots the tests ma
 - [bundle](bundle/)
 - [closure](closure/)
 - [compare](compare/)
+- [create-module](create-module/)
 - [diff](diff/)
 - [dispatcher](dispatcher/)
 - [generic](generic/)

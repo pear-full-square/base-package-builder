@@ -51,7 +51,7 @@ test('closure: also carried, omitted left out with what only it brings, a name n
 test('every package\'s closure, no module named: brittle also carried, and with it every third-party module the dispatcher imports', (t) => {
   const dir = dispatcherFolder()
   const imported = new Set(readdirSync(dir).filter(n => n.endsWith('.js')).flatMap(n => [...readFileSync(join(dir, n), 'utf8').matchAll(/\.\/modules\/node_modules\/([^/'"]+)\//g)].map(m => m[1])))
-  t.ok(['bare-os', 'bare-url', 'bare-path', 'bare-subprocess', 'bare-fs', 'bare-bundle'].every(n => imported.has(n)), 'the dispatcher\'s imports, read from its code')
+  t.ok(['bare-os', 'bare-url', 'bare-path', 'bare-fs', 'bare-bundle'].every(n => imported.has(n)), 'the dispatcher\'s imports, read from its code')
   const r = closure({ modules: new Map(), third: nodeModules(), start: [], also: ['brittle'] })
   t.alike([...imported].filter(n => !r.thirdParty.includes(n)), [], 'each in the closure')
 })

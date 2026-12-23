@@ -1,6 +1,6 @@
 # assemble
 
-The handler of `package/assemble`: a package's modules, `main.js`, `include.js` and menus written.
+The handler of `package/assemble`: a package's modules, `main.js`, `include.js`, mapping, bags' index and menus written.
 
 ## Function
 

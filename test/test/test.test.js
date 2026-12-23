@@ -3,8 +3,10 @@
 // handler with a stand-in exec, in a process of its own (handler.js: the
 // unit lines of the runs it starts kept off this test's output), the
 // running platform the host:
-// haiccing/ok, its full composite one test that passes; haiccing/fails, one that
-// fails; haiccing/bad, its mapping malformed. Its answer and steps, its
+// haiccing/ok, its full composite a bag of one test that passes;
+// haiccing/fails, one that fails; haiccing/bad, an action's record
+// malformed; each carrying the test module, the test protocol's folders
+// as its base update gives them (stand-in.js). Its answer and steps, its
 // report written then current, --force, a run not passed, a dry run, its
 // boundary. Removed after.
 import test, { hook } from 'brittle'
@@ -13,23 +15,28 @@ import { join } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
-import { standIn, put, platform, withDispatcher } from '../stand-in.js'
+import { standIn, put, platform, withDispatcher, withTestProtocol, TEST_MODULE } from '../stand-in.js'
 
 const driver = fileURLToPath(new URL('handler.js', import.meta.url))
 const { root } = standIn('test-')
 const out = join(root, 'sources')
-// each its own test, test/<family>/atomic/<subject>/<test>/run.js, brittle
-// by path from the package's modules/node_modules
-const brittle = ['..', '..', '..', '..', '..', 'modules', 'node_modules', 'brittle', 'index.js'].join('/')
-for (const [name, assert] of [['ok', 't.pass()'], ['fails', "t.fail('it fails')"]]) {
-  put(root, `haiccing/${name}/package.json`, { name, type: 'module', modules: [] })
-  withDispatcher(join(root, 'haiccing', name))
-  put(root, `haiccing/${name}/test/${name}/composite/full.json`, { description: 'its own test', tests: [`${name}/own/own`] })
-  put(root, `haiccing/${name}/test/${name}/atomic/own/own/run.js`, `import test from '${brittle}'\ntest('its own', (t) => { ${assert} })\n`)
+// each its own test, test/<family>/atomic/<bag>/<test>.json, a script
+// record, its file beside it, brittle by path from the package's
+// modules/node_modules; its full composite the bag
+const brittle = ['..', '..', '..', '..', 'modules', 'node_modules', 'brittle', 'index.js'].join('/')
+// a stand-in package carrying the test module, its dispatcher/ and the test protocol's folders
+const standInPackage = name => {
+  put(root, `haiccing/${name}/package.json`, { name, type: 'module', modules: [TEST_MODULE] })
+  withTestProtocol(root, withDispatcher(join(root, 'haiccing', name)))
 }
-put(root, 'haiccing/bad/package.json', { name: 'bad', type: 'module', modules: [] })
-withDispatcher(join(root, 'haiccing', 'bad'))
-put(root, 'haiccing/bad/handlers/mapping/mapping.json', { 'x/y': {} })
+for (const [name, assert] of [['ok', 't.pass()'], ['fails', "t.fail('it fails')"]]) {
+  standInPackage(name)
+  put(root, `haiccing/${name}/test/${name}/composite/full/members.json`, { bags: ['own'] })
+  put(root, `haiccing/${name}/test/${name}/atomic/own/own.json`, { handler: `${TEST_MODULE}/script`, input: { file: `test/${name}/atomic/own/own.test.js` } })
+  put(root, `haiccing/${name}/test/${name}/atomic/own/own.test.js`, `import test from '${brittle}'\ntest('its own', (t) => { ${assert} })\n`)
+}
+standInPackage('bad')
+put(root, 'haiccing/bad/protocols/x/y/action.json', {})
 const folder = name => join(root, 'haiccing', name)
 const form = (args, flags = {}) => ({ protocol: 'package', action: 'test', uri: ['.'], args, flags: { root, out, hosts: platform, ...flags } })
 // The handler run on a form, in its own process: { answer, entries }; what
@@ -63,8 +70,8 @@ test('a run not passed: its answer message as it is, a line each named by the pa
   t.is(said[0], 'Pre-released: 2 packages, 1 not passed.', 'the outcome first')
   t.is(said[1], 'haiccing/ok: current, passed.', 'the one current')
   t.is(said[2], 'haiccing/fails: written, not passed.', 'the other written, not passed')
-  t.is(said[3], 'haiccing/fails: bundle/test full: Failed: bundle/test full, 1 of 1 unit.', 'its answer message\'s first line')
-  t.ok(said[4].startsWith('haiccing/fails: bundle/test fails/own/own: its own'), 'its failure line')
+  t.is(said[3], 'haiccing/fails: test/run-bag full: Failed: test/run-bag full, 1 of 1 unit.', 'its answer message\'s first line')
+  t.ok(said[4].startsWith('haiccing/fails: fails/atomic/own/own: its own'), 'its failure line')
   t.alike(entries.filter(e => e.level === 'error').map(e => e.line), said.slice(3), 'logged at error, the same lines')
   t.absent(JSON.parse(readFileSync(join(folder('fails'), 'test-reports', 'full', 'full.json'), 'utf8')).ok, 'its report: not passed')
 })
@@ -81,7 +88,7 @@ test('its boundary: not a package, not a root, none given, refused; a mapping re
   t.exception(() => run(['none']), /Refused: .*none, not a package\./, 'not a package')
   t.exception(() => preRelease(form([folder('ok')], { root: join(root, 'none') })), /Refused: .*none, not a root\./, 'not a root')
   t.exception(() => preRelease(form([])), /usage: test <package folder>\.\.\./, 'none given')
-  t.exception(() => run(['bad']), /^Error: the handler mapping refused: handlers\/mapping\/mapping\.json, x\/y: no protocol/, 'its mapping refused')
+  t.exception(() => run(['bad']), /^Error: the handler mapping refused: protocols\/x\/y\/action\.json: no input/, 'its mapping refused, an action\'s record named')
   t.absent(existsSync(join(folder('bad'), 'modules')), 'its modules/ not written')
 })
 

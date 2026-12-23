@@ -5,8 +5,13 @@
 // a run's record/ and log at its top left out; its line. And the handler,
 // package/assemble, with a stand-in exec (stand-in.js): its answer and
 // steps, its main.js its dispatcher/main.js copied, a dry run, its
-// boundary, a package without its dispatcher and its mapping refused.
-// Each stand-in package its dispatcher/, as its base update gives it.
+// boundary, a package without its dispatcher and its mapping refused. Its
+// bags' index, test/bags.json: each bag's name its folders, atomic and
+// composite, a name in two families, written the same at a second run. Its
+// mapping, handlers/mapping/mapping.json, generated from its actions'
+// records, the base's protocol folders and its own: an action without its
+// record, a malformed one, refused; an owned mapping kept. Each stand-in
+// package its dispatcher/, as its base update gives it.
 // Removed after.
 import test, { hook } from 'brittle'
 import { readFileSync, rmSync, existsSync } from 'bare-fs'
@@ -16,6 +21,7 @@ import { spawnSync } from 'bare-subprocess'
 import os from 'bare-os'
 import { walk } from '../../lib/walk.js'
 import { assemble } from '../../index.js'
+import { bagsOf } from '../../lib/bags.js'
 import { standIn, put, platform, standInExec, withDispatcher } from '../stand-in.js'
 
 const mod = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -24,7 +30,7 @@ const m = join(root, 'pear-full-square', 'm')
 const pkg = join(root, 'stand-in')
 put(root, 'package.json', { workspaces: ['pear-full-square/m'], assemble: { platforms: [platform] } })
 put(m, 'package.json', { name: 'm', type: 'module', main: 'index.js', status: 'active', pending: ['an issue'] })
-put(m, 'index.js', "import fs from 'bare-fs'\nexport default fs\n")
+put(m, 'index.js', "import fs from 'bare-fs'\nexport default fs\nexport async function act () { return 'Acted.' }\n")
 put(m, 'README.md', '# m\n')
 put(m, 'LICENSE', 'MIT\n')
 put(m, '.hidden', 'a dotfile\n')
@@ -76,7 +82,72 @@ test('the handler: assembled, the outcome first, a module a line; its steps; mod
   t.alike(exec.entries.map(e => [e.level, e.event]), [['verbose', 'read'], ['verbose', 'closure'], ['verbose', 'assemble'], ['info', 'assembled']], 'its steps, its outcome at info')
   t.ok(existsSync(join(other, 'modules', 'pear-full-square', 'm', 'index.js')), 'its module written')
   t.ok(existsSync(join(other, 'modules', 'third-party.json')) && existsSync(join(other, 'modules', 'README.md')), 'its record and its page')
+  t.is(readFileSync(join(other, 'test', 'bags.json'), 'utf8'), '{}\n', 'test/bags.json: no bags, none listed')
   t.is(readFileSync(join(other, 'main.js'), 'utf8'), readFileSync(join(other, 'dispatcher', 'main.js'), 'utf8'), 'main.js: its dispatcher/main.js, copied byte for byte')
+})
+
+test('its bags\' index, test/bags.json: each bag\'s name its folders, atomic and composite, a name in two families; written the same at a second run', async (t) => {
+  const bagged = join(root, 'bagged')
+  put(bagged, 'package.json', { type: 'module', modules: [] })
+  withDispatcher(bagged)
+  put(bagged, 'test/README.md', '# test/\n')
+  put(bagged, 'test/a/atomic/x-units/README.md', '# x-units\n')
+  put(bagged, 'test/a/atomic/y-rules/README.md', '# y-rules\n')
+  put(bagged, 'test/a/atomic/README.md', '# atomic/\n')
+  put(bagged, 'test/a/composite/x-units/members.json', ['y-rules'])
+  put(bagged, 'test/a/composite/build.json', ['x-units'])
+  put(bagged, 'test/b/atomic/x-units/README.md', '# x-units\n')
+  put(bagged, 'test/b/composite/full/members.json', ['x-units'])
+  await assemble(standInExec(), form([bagged], { root }))
+  const file = join(bagged, 'test', 'bags.json')
+  const written = readFileSync(file, 'utf8')
+  t.alike(JSON.parse(written), {
+    full: ['b/composite/full'],
+    'x-units': ['a/atomic/x-units', 'a/composite/x-units', 'b/atomic/x-units'],
+    'y-rules': ['a/atomic/y-rules']
+  }, 'each name its folders, paths under test/, a file not a bag')
+  t.alike(Object.keys(JSON.parse(written)), ['full', 'x-units', 'y-rules'], 'its names sorted')
+  t.is(written, JSON.stringify(bagsOf(bagged), null, 2) + '\n', 'bagsOf, as written')
+  await assemble(standInExec(), form([bagged], { root }))
+  t.is(readFileSync(file, 'utf8'), written, 'a second run: the same')
+})
+
+test('its mapping generated: an entry a record, the base\'s protocol folders and its own, its protocol and action from its folder\'s path; written the same at a second run', async (t) => {
+  const mapped = join(root, 'mapped')
+  put(mapped, 'package.json', { type: 'module', modules: ['pear-full-square/m'], base: 'org/base', owns: ['protocols/own/'] })
+  withDispatcher(mapped)
+  const rec = { handler: 'pear-full-square/m/act', build: true, runtime: false, input: 'none', output: 'message' }
+  // the base's, as its base update brought it; its own, a protocol of two segments
+  put(mapped, 'protocols/base/act/README.md', '# base/act\n\nThe base\'s action.\n')
+  put(mapped, 'protocols/base/act/action.json', rec)
+  put(mapped, 'protocols/own/deep/act/action.json', { ...rec, build: false, runtime: true })
+  await assemble(standInExec(), form([mapped], { root }))
+  const file = join(mapped, 'handlers', 'mapping', 'mapping.json')
+  const written = readFileSync(file, 'utf8')
+  const entry = (protocol, flags) => ({ protocol, action: 'act', input: 'none', output: 'message', handler: 'pear-full-square/m/act', ...flags })
+  t.alike(JSON.parse(written), { 'base/act': entry('base', { build: true, runtime: false }), 'own/deep/act': entry('own/deep', { build: false, runtime: true }) }, 'an entry a record, keyed on <protocol>/<action>, its fields the record\'s')
+  await assemble(standInExec(), form([mapped], { root }))
+  t.is(readFileSync(file, 'utf8'), written, 'a second run: the same')
+})
+
+test('its mapping refused: an action\'s folder without its record, a malformed record, named, thrown, nothing written; an owned mapping kept as written', async (t) => {
+  const mapped = join(root, 'mapped')
+  const file = join(mapped, 'handlers', 'mapping', 'mapping.json')
+  const written = readFileSync(file, 'utf8')
+  put(mapped, 'protocols/own/later/README.md', '# own/later\n\nNo record.\n')
+  await t.exception(() => assemble(standInExec(), form([mapped], { root })), /the handler mapping refused: protocols\/own\/later\/action\.json: not there, an action's folder without its record/, 'an action without its record: refused, named')
+  put(mapped, 'protocols/own/later/action.json', { handler: 'pear-full-square/m/missing', build: true, runtime: false, input: 'none', output: 'message' })
+  await t.exception(() => assemble(standInExec(), form([mapped], { root })), /protocols\/own\/later\/action\.json: its handler, missing, not exported by pear-full-square\/m/, 'a handler not exported: refused, its record named')
+  t.is(readFileSync(file, 'utf8'), written, 'nothing written')
+  rmSync(join(mapped, 'protocols', 'own', 'later'), { recursive: true })
+  const pj = JSON.parse(readFileSync(join(mapped, 'package.json'), 'utf8'))
+  put(mapped, 'package.json', { ...pj, owns: [...pj.owns, 'handlers/mapping/'] })
+  const own = { 'x/y': { protocol: 'x', action: 'y', input: 'none', output: 'message', handler: 'pear-full-square/m/act', build: true, runtime: false } }
+  put(mapped, 'handlers/mapping/mapping.json', own)
+  await assemble(standInExec(), form([mapped], { root }))
+  t.alike(JSON.parse(readFileSync(file, 'utf8')), own, 'handlers/mapping/ owned: kept as written, its records not read')
+  put(mapped, 'handlers/mapping/mapping.json', { 'x/y': {} })
+  await t.exception(() => assemble(standInExec(), form([mapped], { root })), /handlers\/mapping\/mapping\.json, x\/y: no protocol/, 'an owned mapping checked alike')
 })
 
 test('the handler, a dry run: what it would write, said, nothing written', async (t) => {
@@ -100,8 +171,8 @@ test('the handler\'s boundary: not a package, not a root, not given, no dispatch
   const bad = join(root, 'bad')
   put(bad, 'package.json', { type: 'module', modules: [] })
   withDispatcher(bad)
-  put(bad, 'handlers/mapping/mapping.json', { 'x/y': {} })
-  await t.exception(() => assemble(standInExec(), form([bad], { root })), /the handler mapping refused: handlers\/mapping\/mapping\.json, x\/y: no protocol/, 'its mapping refused')
+  put(bad, 'protocols/x/y/action.json', {})
+  await t.exception(() => assemble(standInExec(), form([bad], { root })), /the handler mapping refused: protocols\/x\/y\/action\.json: no input, output, handler, build, runtime/, 'its mapping refused, its record named')
   t.absent(existsSync(join(bad, 'modules')) || existsSync(join(bad, 'main.js')), 'nothing written')
 })
 

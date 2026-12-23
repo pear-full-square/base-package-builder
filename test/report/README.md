@@ -1,6 +1,6 @@
 # test/report/
 
-The tests of `report`'s `statusOf` and the test reports' place; `render`'s, the dispatcher test's.
+The tests of `report`'s `statusOf` and the test reports' place; `render`'s, the test module's own.
 
 ## Tests
 

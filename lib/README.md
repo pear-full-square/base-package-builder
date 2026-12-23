@@ -1,11 +1,12 @@
 # lib/
 
-What the tools share: mapping, include file, links, report, copy, walk, closure, layers, owners, bundle and base.
+What the tools share: mapping, include file, links, bags, report, copy, walk, closure, layers, owners, bundle and base.
 
 ## Parts
 
-- **dispatcher.js**: checks a package's mapping and copies the fixed `main.js` into it.
+- **dispatcher.js**: generates a package's mapping from its actions' records, checks it, and copies the fixed `main.js` into it.
 - **include.js**: writes a package's include file, every own `.js` file imported.
+- **bags.js**: writes `test/bags.json`, every bag's name and its folders across the families (`bagsOf`, `writeBags`, its path `BAGS`).
 - **links.js**: writes every page's `## Links` from the folders below it, and `modules/README.md` from the modules.
 - **report.js**: reads a package's test report against a bundle's content, its status (`statusOf`).
 - **copy.js**: copies a folder as a unit, links kept as links.

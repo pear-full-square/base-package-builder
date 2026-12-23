@@ -4,7 +4,7 @@
 // process); when its test report (test-reports/full/full.json) names the
 // bundle's content and passed, it is current and nothing is run. Else its
 // full composite is run from the bundle, a process with the Bare running
-// (bundle/test full, a standalone run: HAICC_BUILD set, here and in its
+// (test/run-bag full, a standalone run: HAICC_BUILD set, here and in its
 // environment; SOURCES the sources folder; HAICC_REPORT_FOLDER the
 // package's folder and HAICC_REPORT_CONTENT the bundle's content; its unit
 // lines on standard error, its answer the last line of standard output),
@@ -48,7 +48,7 @@ function boundary (folders, { out, root, hosts }) {
 // and the content. -> its answer, null when it broke off.
 function runFull (out, entry, folder) {
   const env = { ...Object.fromEntries(Object.keys(process.env).map(k => [k, process.env[k]])), SOURCES: out, HAICC_BUILD: os.getEnv('HAICC_BUILD'), HAICC_REPORT_FOLDER: folder, HAICC_REPORT_CONTENT: entry.content }
-  const ran = spawnSync(os.execPath(), [join(out, entry.file), 'bundle/test', 'full'], { stdio: ['ignore', 'pipe', 'inherit'], env })
+  const ran = spawnSync(os.execPath(), [join(out, entry.file), 'test/run-bag', 'full'], { stdio: ['ignore', 'pipe', 'inherit'], env })
   // catch: no answer line (the run broke off): none
   try { return JSON.parse(ran.stdout.toString().trim().split('\n').at(-1)) } catch { return null }
 }
@@ -74,7 +74,7 @@ export async function test (exec, { args, flags }) {
       if (force || statusOf(o.folder, entry.content) !== 'current') {
         const answer = runFull(o.out, entry, o.folder)
         // not passed: its answer message as it is, a line each named by the package
-        if (!answer?.ok) said.push(...(answer?.message ?? 'no answer: the run broke off').split('\n').map((l, n) => `${name}: ${n === 0 ? 'bundle/test full: ' : ''}${l}`))
+        if (!answer?.ok) said.push(...(answer?.message ?? 'no answer: the run broke off').split('\n').map((l, n) => `${name}: ${n === 0 ? 'test/run-bag full: ' : ''}${l}`))
         report = 'written'
         // bundled again, the report in it: its content the same, by what the hash leaves out
         const again = await build(o)

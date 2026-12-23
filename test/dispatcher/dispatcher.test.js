@@ -1,11 +1,13 @@
 // lib/dispatcher.js, a package's dispatcher at assembly, on a stand-in
 // package in a stand-in root (stand-in.js): its dispatcher/ as its base
 // update gives it, its modules assembled by package-assemble.js from that
-// root; then a fixture module put among its modules (its handlers) and its
-// mapping (handlers/mapping/mapping.json). Its main.js copied, nothing
-// generated; its mapping checked, a malformed entry refused, named, by
-// assembly and bundling alike, nothing written. What main.js does at run
-// time: the builder's dispatcher test (package-builder/dispatcher/dispatcher).
+// root, its mapping owned, kept as written; then a fixture module put among
+// its modules (its handlers) and its mapping (handlers/mapping/mapping.json).
+// Its main.js copied, nothing generated; its mapping checked, a malformed
+// entry refused, named, by assembly and bundling alike, nothing written.
+// What main.js does at run time: the builder's dispatcher test
+// (dispatcher-units' dispatch). The mapping generated from the records:
+// the assemble test.
 // Removed after.
 import test, { hook } from 'brittle'
 import { rmSync, readFileSync, existsSync } from 'bare-fs'
@@ -34,7 +36,7 @@ function bare (args, cwd = mod) {
   })
 }
 
-put(pkg, 'package.json', { type: 'module', modules: [] })
+put(pkg, 'package.json', { type: 'module', modules: [], owns: ['handlers/mapping/'] })
 put(pkg, 'run.js', "console.log('run.js ran')\n")
 withDispatcher(pkg)
 const assembled = await bare([join(mod, 'package-assemble.js'), pkg, `--root=${top}`])
@@ -97,7 +99,6 @@ test('checked: a malformed entry refused, named', (t) => {
     [{ 'fix/bad': good }, /fix\/bad: its protocol and action, bundle\/bad, not its key/, 'its protocol not its key\'s'],
     [{ 'bundle/run': { ...good, action: 'run' } }, /bundle\/run: reserved/, 'bundle/run reserved'],
     [{ 'bundle/deploy': { ...good, action: 'deploy' } }, /bundle\/deploy: reserved/, 'bundle/deploy reserved, whatever the package has'],
-    [{ 'bundle/test': { ...good, action: 'test' } }, /bundle\/test: reserved/, 'bundle/test reserved'],
     [{ 'bundle/bad': { ...good, handler: 'fixture/nope/echo' } }, /fixture\/nope, not carried/, 'its module not carried'],
     [{ 'bundle/bad': { ...good, handler: 'fixture/handlers-mod/missing' } }, /missing, not exported by fixture\/handlers-mod by its own name/, 'its function not exported'],
     [{ 'bundle/bad': { ...good, handler: 'fixture/handlers-mod/renamed' } }, /renamed, not exported by fixture\/handlers-mod by its own name/, 'a re-export renamed, export { a as b } from: not counted'],
@@ -113,6 +114,8 @@ test('checked: a malformed entry refused, named', (t) => {
   }
   mapping({ 'bundle/plain': entry('bundle', 'plain', 'plain') })
   t.alike(checkMapping(pkg).problems, [], 'a re-export by its own name, export { a } from: counted')
+  mapping({ 'bundle/test': entry('bundle', 'test', 'echo') })
+  t.alike(checkMapping(pkg).problems, [], 'bundle/test not reserved: an entry like any other, mapped onto test/run-bag by its record')
   mapping()
 })
 

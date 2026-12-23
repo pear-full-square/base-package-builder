@@ -4,13 +4,14 @@
 //   external/             the handlers, fn(exec, form), each an action of
 //                         the protocol package or bundle:
 //                         package: assemble, bundle, test, diff,
-//                         baseUpdate, moduleUpdate
+//                         baseUpdate, moduleUpdate, createModule
 //                         bundle: compare, validate, baseDiff, basePush,
 //                         modulePush
 //   package-assemble.js   package/assemble as a program, a thin wrapper
 //   package-bundle.js     package/bundle as a program, a thin wrapper
 //   package-test.js       package/test as a program, a thin wrapper
-//   lib/dispatcher.js     a package's mapping checked, its main.js copied
+//   lib/dispatcher.js     a package's mapping generated and checked, its
+//                         main.js copied
 //   lib/include.js        a package's include file, every own .js file
 //                         imported
 //   lib/links.js          every page's ## Links, and modules/README.md
@@ -36,6 +37,7 @@ export { basePush } from './external/base-push/index.js'
 export { baseUpdate } from './external/base-update/index.js'
 export { modulePush } from './external/module-push/index.js'
 export { moduleUpdate } from './external/module-update/index.js'
+export { createModule } from './external/create-module/index.js'
 export { copyMain } from './lib/dispatcher.js'
 export { writeInclude } from './lib/include.js'
 export { writeLinks } from './lib/links.js'

@@ -8,6 +8,9 @@
     "test": "brittle-bare test/*/*.test.js"
   },
   "license": "MIT",
+  "dependencies": {
+    "base-package-builder-test": "github:pear-full-square/base-package-builder-test"
+  },
   "devDependencies": {
     "brittle": "latest"
   },

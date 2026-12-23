@@ -6,8 +6,10 @@
 // made for. Removed by the test after. And a stand-in exec, a
 // handler's execution context: its log and step only; a stand-in
 // bundle, a file of the files given; and the dispatcher a stand-in package
-// takes, as its base update gives it: the carrying package's dispatcher/.
-import { mkdirSync, writeFileSync, mkdtempSync, existsSync, symlinkSync } from 'bare-fs'
+// takes, as its base update gives it: the carrying package's dispatcher/;
+// and the test protocol it takes, the carrying package's protocols/test/,
+// the test module among the root's workspaces.
+import { mkdirSync, writeFileSync, readFileSync, mkdtempSync, existsSync, symlinkSync, realpathSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'
 import { fileURLToPath } from 'bare-url'
 import os from 'bare-os'
@@ -46,6 +48,22 @@ export function dispatcherFolder () {
 // A stand-in package's dispatcher/, as its base update gives it. -> the package.
 export function withDispatcher (pkg) {
   copy(dispatcherFolder(), join(pkg, 'dispatcher'))
+  return pkg
+}
+
+// The test protocol a stand-in package takes: the carrying package's
+// protocols/test/, as its base update gives it, and the test module it then
+// carries, base-package-builder-test, a workspace of the root, its copy
+// the one the tests resolve from, its own tests left out (they import this
+// module, which a stand-in does not carry). -> the package.
+export const TEST_MODULE = 'pear-full-square/base-package-builder-test'
+export function withTestProtocol (root, pkg) {
+  copy(join(dirname(dispatcherFolder()), 'protocols', 'test'), join(pkg, 'protocols', 'test'))
+  if (!existsSync(join(root, TEST_MODULE))) {
+    copy(realpathSync(join(nodeModules(), 'base-package-builder-test')), join(root, TEST_MODULE), { skip: r => r === 'test' })
+    const top = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    put(root, 'package.json', { ...top, workspaces: [...(top.workspaces ?? []), TEST_MODULE] })
+  }
   return pkg
 }
 
