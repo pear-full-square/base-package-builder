@@ -2,7 +2,7 @@
 
 The tests of `dispatcher`: a package's mapping checked and its `main.js` copied at assembly.
 
-What `main.js` does at run time is the builder's own test, `test/specific/dispatcher/`.
+What `main.js` does at run time is the builder's test, `package-builder/dispatcher/dispatcher`.
 
 ## Tests
 

@@ -3,7 +3,7 @@
 // handler with a stand-in exec, in a process of its own (handler.js: the
 // unit lines of the runs it starts kept off this test's output), the
 // running platform the host:
-// haiccing/ok, its full set one test that passes; haiccing/fails, one that
+// haiccing/ok, its full composite one test that passes; haiccing/fails, one that
 // fails; haiccing/bad, its mapping malformed. Its answer and steps, its
 // report written then current, --force, a run not passed, a dry run, its
 // boundary. Removed after.
@@ -18,11 +18,14 @@ import { standIn, put, platform, withDispatcher } from '../stand-in.js'
 const driver = fileURLToPath(new URL('handler.js', import.meta.url))
 const { root } = standIn('test-')
 const out = join(root, 'sources')
+// each its own test, test/<family>/atomic/<subject>/<test>/run.js, brittle
+// by path from the package's modules/node_modules
+const brittle = ['..', '..', '..', '..', '..', 'modules', 'node_modules', 'brittle', 'index.js'].join('/')
 for (const [name, assert] of [['ok', 't.pass()'], ['fails', "t.fail('it fails')"]]) {
   put(root, `haiccing/${name}/package.json`, { name, type: 'module', modules: [] })
   withDispatcher(join(root, 'haiccing', name))
-  put(root, `haiccing/${name}/test/full.json`, { description: 'its own test', tests: ['own'] })
-  put(root, `haiccing/${name}/test/own/run.js`, `import test from '../../modules/node_modules/brittle/index.js'\ntest('its own', (t) => { ${assert} })\n`)
+  put(root, `haiccing/${name}/test/${name}/composite/full.json`, { description: 'its own test', tests: [`${name}/own/own`] })
+  put(root, `haiccing/${name}/test/${name}/atomic/own/own/run.js`, `import test from '${brittle}'\ntest('its own', (t) => { ${assert} })\n`)
 }
 put(root, 'haiccing/bad/package.json', { name: 'bad', type: 'module', modules: [] })
 withDispatcher(join(root, 'haiccing', 'bad'))
@@ -40,7 +43,7 @@ function preRelease (f) {
 const run = (names, flags) => preRelease(form(names.map(folder), flags))
 const entryOf = name => JSON.parse(readFileSync(join(out, 'haiccing', 'manifest.json'), 'utf8')).packages[`haiccing/${name}`]
 
-test('written: its full set run from its bundle, its report passed, its content the manifest entry\'s; its steps', (t) => {
+test('written: its full composite run from its bundle, its report passed, its content the manifest entry\'s; its steps', (t) => {
   const { answer, entries } = run(['ok'])
   t.alike(answer.split('\n'), ['Pre-released: 1 package, passed.', 'haiccing/ok: written, passed.'], 'the outcome first, a line a package')
   const report = JSON.parse(readFileSync(join(folder('ok'), 'test-reports', 'full', 'full.json'), 'utf8'))
@@ -61,7 +64,7 @@ test('a run not passed: its answer message as it is, a line each named by the pa
   t.is(said[1], 'haiccing/ok: current, passed.', 'the one current')
   t.is(said[2], 'haiccing/fails: written, not passed.', 'the other written, not passed')
   t.is(said[3], 'haiccing/fails: bundle/test full: Failed: bundle/test full, 1 of 1 unit.', 'its answer message\'s first line')
-  t.ok(said[4].startsWith('haiccing/fails: bundle/test own: its own'), 'its failure line')
+  t.ok(said[4].startsWith('haiccing/fails: bundle/test fails/own/own: its own'), 'its failure line')
   t.alike(entries.filter(e => e.level === 'error').map(e => e.line), said.slice(3), 'logged at error, the same lines')
   t.absent(JSON.parse(readFileSync(join(folder('fails'), 'test-reports', 'full', 'full.json'), 'utf8')).ok, 'its report: not passed')
 })
@@ -70,7 +73,7 @@ test('a dry run: what it would do, said, nothing written', (t) => {
   const dry = join(root, 'dry')
   put(root, 'dry/package.json', { name: 'dry', type: 'module', modules: [] })
   withDispatcher(dry)
-  t.alike(preRelease(form([dry], { 'dry-run': true })).answer.split('\n'), [`Dry run: 1 package to assemble and bundle into ${out}, each full set run from its bundle unless its report is current, nothing written.`, `Package: ${root.split('/').pop()}/dry`], 'said, its organisation its folder\'s')
+  t.alike(preRelease(form([dry], { 'dry-run': true })).answer.split('\n'), [`Dry run: 1 package to assemble and bundle into ${out}, each full composite run from its bundle unless its report is current, nothing written.`, `Package: ${root.split('/').pop()}/dry`], 'said, its organisation its folder\'s')
   t.absent(existsSync(join(dry, 'modules')) || existsSync(join(dry, 'main.js')), 'nothing written')
 })
 

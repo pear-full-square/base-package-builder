@@ -29,7 +29,10 @@ put(m, 'test/own/own.test.js', "import test from 'brittle'\ntest('the module\\'s
 put(pkg, 'package.json', { name: 'stand-in', type: 'module', modules: ['pear-full-square/m'] })
 withDispatcher(pkg)
 put(pkg, 'handlers/mapping/mapping.json', { 'x/where': { protocol: 'x', action: 'where', input: 'none', output: 'message', handler: 'pear-full-square/m/where', build: true, runtime: false } })
-put(pkg, 'test/own/run.js', "import test from '../../modules/node_modules/brittle/index.js'\ntest('its own', (t) => { t.pass() })\n")
+// its own test, test/<family>/atomic/<subject>/<test>/run.js, brittle by
+// path from the package's modules/node_modules
+const brittle = ['..', '..', '..', '..', '..', 'modules', 'node_modules', 'brittle', 'index.js'].join('/')
+put(pkg, 'test/stand-in/atomic/own/own/run.js', `import test from '${brittle}'\ntest('its own', (t) => { t.pass() })\n`)
 put(pkg, 'run.js', "console.log('run.js ran')\n")
 put(pkg, 'lib/deeper/a.js', 'export default 1\n')
 put(pkg, 'example/hello/index.js', "import nowhere from './nowhere.js'\n")
@@ -42,7 +45,7 @@ const imported = first.toString().split('\n').filter(l => l.startsWith('import '
 test('written by package/assemble: an import a line for every own .js file, sorted', (t) => {
   t.ok(imported.every(Boolean), 'each line an import of a path from the root')
   t.alike(imported, [...imported].sort(), 'sorted')
-  for (const p of ['main.js', 'run.js', 'dispatcher/report.js', 'lib/deeper/a.js', 'test/own/run.js', 'modules/pear-full-square/m/index.js', 'modules/pear-full-square/m/test/own/own.test.js']) t.ok(imported.includes(p), `${p}: imported`)
+  for (const p of ['main.js', 'run.js', 'dispatcher/report.js', 'lib/deeper/a.js', 'test/stand-in/atomic/own/own/run.js', 'modules/pear-full-square/m/index.js', 'modules/pear-full-square/m/test/own/own.test.js']) t.ok(imported.includes(p), `${p}: imported`)
   t.absent(imported.some(p => p.startsWith('example/')), 'example/: not imported')
   t.absent(imported.some(p => p.startsWith('modules/node_modules/')), 'modules/node_modules/: not imported')
   t.absent(imported.includes(INCLUDE), 'itself: not imported')
@@ -66,7 +69,7 @@ test('packed from it: the bundle\'s main main.js, include.js in it; what main.js
   let r = run('x/where')
   const answer = JSON.parse(lines(r).at(-1))
   t.alike([r.status, answer.ok, answer.message], [0, true, `On ${os.platform()}.`], 'the handler: loaded from the bundle, its third-party module\'s addon too')
-  r = run('/test/own')
+  r = run('/test/stand-in/own/own')
   t.is(r.status, 0, 'a test of its own: loaded from the bundle, passed')
   t.ok(lines(r).some(l => l.startsWith('ok 1 - its own')), 'its test ran')
   r = run('/test/modules/pear-full-square/m')

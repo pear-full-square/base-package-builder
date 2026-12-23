@@ -6,7 +6,7 @@ The tests of `test`, the pre-release, its handler run in a process of its own.
 
 ## Tests
 
-- **written**: its full set run from its bundle, its report passed, its content the manifest entry's; its steps.
+- **written**: its full composite run from its bundle, its report passed, its content the manifest entry's; its steps.
 - **again**: current, nothing run; `--force`, written again.
 - **a run not passed**: its answer message as it is, a line each named by the package, logged at error; written, not passed.
 - **a dry run**: what it would do, said, nothing written.

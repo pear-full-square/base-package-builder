@@ -27,7 +27,7 @@
 //                                 its size, its main, its entry points, its addons, the commit it
 //                                 was made from (the root's HEAD), the Bare it was made on; and
 //                                 its content: a hash of everything in it but
-//                                 its test reports (test-reports/<set>/<set>.json, <set>.md), what
+//                                 its test reports (test-reports/<name>/<name>.json, <name>.md), what
 //                                 a test report certifies: the same before and
 //                                 after the report is added (package/test)
 // Unsigned for now. The package's modules/ assembled first
@@ -85,8 +85,8 @@ const ENTRIES = ['run', 'deploy', 'protocol']
 // A package's organisation: the folder its folder is in.
 export const orgOf = folder => basename(dirname(resolve(folder)))
 
-// A test report in a package: a set's folder, test-reports/<set>/, its
-// <set>.json and the same to read, <set>.md (not test-reports/README.md).
+// A test report in a package: a name's folder, test-reports/<name>/, its
+// <name>.json and the same to read, <name>.md (not test-reports/README.md).
 export const isReport = path => /^\/?test-reports\/([^/]+)\/\1\.(json|md)$/.test(path)
 
 // A licence file of a third-party module, by its name, at the module's top:

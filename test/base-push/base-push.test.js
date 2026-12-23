@@ -9,15 +9,15 @@ import { basePush } from '../../index.js'
 import { standIn, put, git, bundleOf, standInExec } from '../stand-in.js'
 
 const { root } = standIn('base-push-')
-const PJ = { name: 'base-own', base: 'haiccing/base-package-builder', owns: ['handlers/mapping/', 'test/specific/'] }
+const PJ = { name: 'base-own', base: 'haiccing/base-package-builder', owns: ['handlers/mapping/', 'test/package-builder/atomic/pre-release/'] }
 const BASE = {
   'package.json': { name: 'base-package-builder', owns: ['handlers/', 'test/', 'howto/'] },
   'README.md': '# base-package-builder\n',
   'handlers/README.md': '# handlers/\n',
   'handlers/mapping/mapping.json': '{"builder":true}',
   'test/run.js': '// runner\n',
-  'test/generic/info/run.js': '// info\n',
-  'test/specific/pre-release/run.js': '// its own\n',
+  'test/package-builder/atomic/documentation/info/run.js': '// info\n',
+  'test/package-builder/atomic/pre-release/pre-release/run.js': '// its own\n',
   'howto/README.md': '# howto/\n'
 }
 // A copy of the base's repository, committed: a fresh one each test.
@@ -36,9 +36,9 @@ const OURS = {
   'main.js': '// generated\n',
   'handlers/README.md': '# handlers/, changed\n',
   'handlers/mapping/mapping.json': '{"own":true}',
-  'test/generic/info/run.js': '// info\n',
-  'test/generic/new/run.js': '// new\n',
-  'test/specific/own/run.js': '// own\n',
+  'test/package-builder/atomic/documentation/info/run.js': '// info\n',
+  'test/package-builder/atomic/documentation/new/run.js': '// new\n',
+  'test/package-builder/atomic/pre-release/own/run.js': '// own\n',
   'modules/pear-full-square/m/index.js': '// m\n'
 }
 const bundle = bundleOf(join(root, 'ours.bundle'), OURS)
@@ -51,16 +51,16 @@ test('written: the base folders the release carries, a line a file; a folder it 
   const exec = standInExec()
   t.alike((await basePush(exec, form([bundle], { base }))).split('\n'), [
     `Written: 3 files into ${base}, from ${bundle}, nothing committed.`,
-    'Added: test/generic/new/run.js',
+    'Added: test/package-builder/atomic/documentation/new/run.js',
     'Changed: handlers/README.md',
     'Removed: test/run.js'
   ], 'the outcome first, a file a line')
   t.is(read(base, 'handlers/README.md'), '# handlers/, changed\n', 'a changed file written as the bundle holds it')
-  t.is(read(base, 'test/generic/new/run.js'), '// new\n', 'an added one written')
+  t.is(read(base, 'test/package-builder/atomic/documentation/new/run.js'), '// new\n', 'an added one written')
   t.absent(existsSync(join(base, 'test/run.js')), 'a removed one deleted')
   t.is(read(base, 'howto/README.md'), '# howto/\n', 'a folder the release does not carry: as it was')
   t.is(read(base, 'handlers/mapping/mapping.json'), '{"builder":true}', 'an owned subfolder: the base\'s kept')
-  t.ok(existsSync(join(base, 'test/specific/pre-release/run.js')) && !existsSync(join(base, 'test/specific/own')), 'the package\'s own not pushed')
+  t.ok(existsSync(join(base, 'test/package-builder/atomic/pre-release/pre-release/run.js')) && !existsSync(join(base, 'test/package-builder/atomic/pre-release/own')), 'the package\'s own not pushed')
   t.is(read(base, 'README.md'), '# base-package-builder\n', 'the root: the base\'s')
   t.absent(existsSync(join(base, 'modules')), 'modules/: apart')
   t.is(git(base, 'rev-parse', 'HEAD'), head, 'nothing committed')
@@ -77,7 +77,7 @@ test('dry run: what it would write, said, nothing written', async (t) => {
   const base = baseCopy()
   const said = (await basePush(standInExec(), form([bundle], { base, 'dry-run': true }))).split('\n')
   t.is(said[0], `Dry run: 3 files to write into ${base}, from ${bundle}, nothing written.`, 'said')
-  t.alike(said.slice(1), ['Added: test/generic/new/run.js', 'Changed: handlers/README.md', 'Removed: test/run.js'], 'each file')
+  t.alike(said.slice(1), ['Added: test/package-builder/atomic/documentation/new/run.js', 'Changed: handlers/README.md', 'Removed: test/run.js'], 'each file')
   t.is(git(base, 'status', '--porcelain'), '', 'nothing written')
 })
 

@@ -3,7 +3,7 @@
 // and bundled into the sources (assemble's and bundle's code, in this
 // process); when its test report (test-reports/full/full.json) names the
 // bundle's content and passed, it is current and nothing is run. Else its
-// full set is run from the bundle, a process with the Bare running
+// full composite is run from the bundle, a process with the Bare running
 // (bundle/test full, a standalone run: HAICC_BUILD set, here and in its
 // environment; SOURCES the sources folder; HAICC_REPORT_FOLDER the
 // package's folder and HAICC_REPORT_CONTENT the bundle's content; its unit
@@ -13,7 +13,7 @@
 // holds the report of its own pre-release. This handler writes no report.
 // Nothing changed, nothing rerun: the same bundle comes out.
 //   package/test <package folder>... [--out=<folder>] [--force] [--root=<folder>] [--hosts=<platform>,...]
-//     --force   run the set even when the report is current
+//     --force   run full even when the report is current
 //     --root    the root the packages are built from, its sources/ the
 //               default out; the current folder by default
 //     --hosts   the platforms the bundles' addons are resolved for; the
@@ -44,7 +44,7 @@ function boundary (folders, { out, root, hosts }) {
   return folders.map(f => optionsOf(f, { out, root, hosts }))
 }
 
-// The full set run from the bundle, a process of its own, told the folder
+// The full composite run from the bundle, a process of its own, told the folder
 // and the content. -> its answer, null when it broke off.
 function runFull (out, entry, folder) {
   const env = { ...Object.fromEntries(Object.keys(process.env).map(k => [k, process.env[k]])), SOURCES: out, HAICC_BUILD: os.getEnv('HAICC_BUILD'), HAICC_REPORT_FOLDER: folder, HAICC_REPORT_CONTENT: entry.content }
@@ -58,7 +58,7 @@ export async function test (exec, { args, flags }) {
   const force = flags.force === true
   const packages = await exec.step('read', `Read ${args.join(', ')}.`, () => boundary(args, flags))
   const names = packages.map(o => `${o.org}/${basename(o.folder)}`)
-  if (dry) return answered(exec, 'dryRun', [`Dry run: ${names.length} ${names.length === 1 ? 'package' : 'packages'} to assemble and bundle into ${packages[0].out}, each full set run from its bundle unless its report is current, nothing written.`, ...names.map(n => `Package: ${n}`)].join('\n'))
+  if (dry) return answered(exec, 'dryRun', [`Dry run: ${names.length} ${names.length === 1 ? 'package' : 'packages'} to assemble and bundle into ${packages[0].out}, each full composite run from its bundle unless its report is current, nothing written.`, ...names.map(n => `Package: ${n}`)].join('\n'))
   // a standalone run: HAICC_BUILD set here, and in the environment the bundle is run with
   if (!os.hasEnv('HAICC_BUILD')) os.setEnv('HAICC_BUILD', '1')
   // Assembled, then bundled, its mapping checked by each: refused, thrown.

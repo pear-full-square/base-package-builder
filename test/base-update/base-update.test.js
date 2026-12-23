@@ -8,7 +8,7 @@ import { baseUpdate } from '../../index.js'
 import { standIn, put, standInExec } from '../stand-in.js'
 
 const { root } = standIn('base-update-')
-const PJ = { name: 'base-own', base: 'haiccing/base-package-builder', owns: ['handlers/mapping/', 'test/specific/', 'protocols/cpi/', 'retired/own/'] }
+const PJ = { name: 'base-own', base: 'haiccing/base-package-builder', owns: ['handlers/mapping/', 'test/package-builder/atomic/pre-release/', 'protocols/cpi/', 'retired/own/'] }
 
 // The base's repository in sources, a .git aside.
 const base = join(root, 'sources', 'base-package-builder')
@@ -18,9 +18,9 @@ const BASE = {
   'handlers/README.md': '# handlers/, moved on\n',
   'handlers/mapping/mapping.json': '{"builder":true}',
   'test/run.js': '// runner\n',
-  'test/generic/info/run.js': '// info\n',
-  'test/generic/new/run.js': '// new\n',
-  'test/specific/pre-release/run.js': '// its own\n',
+  'test/package-builder/atomic/documentation/info/run.js': '// info\n',
+  'test/package-builder/atomic/documentation/new/run.js': '// new\n',
+  'test/package-builder/atomic/pre-release/pre-release/run.js': '// its own\n',
   'howto/README.md': '# howto/\n',
   '.git/HEAD': 'ref: refs/heads/main\n'
 }
@@ -36,9 +36,9 @@ function pkg (extra = {}) {
     'handlers/README.md': '# handlers/\n',
     'handlers/mapping/mapping.json': '{"own":true}',
     'test/run.js': '// runner\n',
-    'test/generic/info/run.js': '// info\n',
-    'test/generic/gone.md': 'gone\n',
-    'test/specific/own/run.js': '// own\n',
+    'test/package-builder/atomic/documentation/info/run.js': '// info\n',
+    'test/package-builder/atomic/documentation/gone.md': 'gone\n',
+    'test/package-builder/atomic/pre-release/own/run.js': '// own\n',
     'protocols/cpi/README.md': '# cpi\n',
     'modules/pear-full-square/m/index.js': '// m\n',
     ...extra
@@ -55,14 +55,14 @@ test('differs: the base folders written into the package where they differ, a li
   t.alike((await baseUpdate(exec, form([dir], { base }))).split('\n'), [
     `Differs: 4 files written into ${dir}, from ${base}.`,
     'Added: howto/README.md',
-    'Added: test/generic/new/run.js',
+    'Added: test/package-builder/atomic/documentation/new/run.js',
     'Changed: handlers/README.md',
-    'Removed: test/generic/gone.md'
+    'Removed: test/package-builder/atomic/documentation/gone.md'
   ], 'the outcome first, a file a line')
   t.is(read(dir, 'handlers/README.md'), '# handlers/, moved on\n', 'a file that differs written as the base holds it')
-  t.ok(existsSync(join(dir, 'howto/README.md')) && !existsSync(join(dir, 'test/generic/gone.md')), 'added, removed')
+  t.ok(existsSync(join(dir, 'howto/README.md')) && !existsSync(join(dir, 'test/package-builder/atomic/documentation/gone.md')), 'added, removed')
   t.is(read(dir, 'handlers/mapping/mapping.json'), '{"own":true}', 'an owned subfolder: the package\'s kept')
-  t.ok(existsSync(join(dir, 'test/specific/own/run.js')) && !existsSync(join(dir, 'test/specific/pre-release')), 'the base\'s hidden folder not taken')
+  t.ok(existsSync(join(dir, 'test/package-builder/atomic/pre-release/own/run.js')) && !existsSync(join(dir, 'test/package-builder/atomic/pre-release/pre-release')), 'the base\'s hidden folder not taken')
   t.is(read(dir, 'README.md'), '# base-own\n', 'the root: the package\'s')
   t.is(read(dir, 'modules/pear-full-square/m/index.js'), '// m\n', 'modules/: apart')
   t.absent(existsSync(join(dir, '.git')), 'the base\'s .git aside')
@@ -74,11 +74,11 @@ test('a base folder the base removed: removed from the package, its owned subfol
   t.alike((await baseUpdate(standInExec(), form([dir], { base }))).split('\n'), [
     `Differs: 6 files written into ${dir}, from ${base}.`,
     'Added: howto/README.md',
-    'Added: test/generic/new/run.js',
+    'Added: test/package-builder/atomic/documentation/new/run.js',
     'Changed: handlers/README.md',
     'Removed: retired/README.md',
     'Removed: retired/sub/run.js',
-    'Removed: test/generic/gone.md'
+    'Removed: test/package-builder/atomic/documentation/gone.md'
   ], 'the removed folder\'s files, a line a file')
   t.absent(existsSync(join(dir, 'retired/README.md')) || existsSync(join(dir, 'retired/sub/run.js')), 'the base folder removed')
   t.is(read(dir, 'retired/own/run.js'), '// own\n', 'its owned subfolder: kept')
@@ -96,7 +96,7 @@ test('dry run: what it would write, said, nothing written', async (t) => {
   const said = (await baseUpdate(standInExec(), form([dir], { base, 'dry-run': true }))).split('\n')
   t.is(said[0], `Dry run: differs, 4 files to write into ${dir}, from ${base}, nothing written.`, 'said')
   t.is(said.length, 5, 'each file')
-  t.ok(existsSync(join(dir, 'test/generic/gone.md')) && read(dir, 'handlers/README.md') === '# handlers/\n', 'nothing written')
+  t.ok(existsSync(join(dir, 'test/package-builder/atomic/documentation/gone.md')) && read(dir, 'handlers/README.md') === '# handlers/\n', 'nothing written')
 })
 
 test('the boundary: not a package naming a base, a base not the one named, or not given: refused, thrown, nothing written', async (t) => {
@@ -109,7 +109,7 @@ test('the boundary: not a package naming a base, a base not the one named, or no
   await t.exception(() => baseUpdate(standInExec(), form([join(root, 'nowhere')], { base })), /not a package naming its base/, 'not a package')
   await t.exception(() => baseUpdate(standInExec(), form([dir], { base: other })), /Refused: .*other, not a folder holding haiccing\/base-package-builder\./, 'another repository')
   await t.exception(() => baseUpdate(standInExec(), form([dir], {})), /usage: base-update <package folder> --base=<folder>/, 'no base given')
-  t.ok(existsSync(join(dir, 'test/generic/gone.md')), 'nothing written')
+  t.ok(existsSync(join(dir, 'test/package-builder/atomic/documentation/gone.md')), 'nothing written')
 })
 
 hook('the stand-ins removed', () => { rmSync(root, { recursive: true, force: true }) })

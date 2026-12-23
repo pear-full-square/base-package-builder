@@ -5,7 +5,8 @@
 // mapping (handlers/mapping/mapping.json). Its main.js copied, nothing
 // generated; its mapping checked, a malformed entry refused, named, by
 // assembly and bundling alike, nothing written. What main.js does at run
-// time: the builder's own tests (test/specific/dispatcher/). Removed after.
+// time: the builder's dispatcher test (package-builder/dispatcher/dispatcher).
+// Removed after.
 import test, { hook } from 'brittle'
 import { rmSync, readFileSync, existsSync } from 'bare-fs'
 import { join, dirname } from 'bare-path'

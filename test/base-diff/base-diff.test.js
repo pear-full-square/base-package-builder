@@ -8,7 +8,7 @@ import { baseDiff } from '../../index.js'
 import { standIn, put, bundleOf, standInExec } from '../stand-in.js'
 
 const { root } = standIn('base-diff-')
-const PJ = { name: 'base-own', base: 'haiccing/base-package-builder', owns: ['handlers/mapping/', 'test/specific/'] }
+const PJ = { name: 'base-own', base: 'haiccing/base-package-builder', owns: ['handlers/mapping/', 'test/package-builder/atomic/pre-release/'] }
 
 // The base's copy: its package.json, its files, a .git aside.
 const base = join(root, 'base-package-builder')
@@ -19,15 +19,15 @@ const BASE = {
   'handlers/README.md': '# handlers/\n',
   'handlers/mapping/mapping.json': '{"builder":true}',
   'test/run.js': '// runner\n',
-  'test/generic/info/run.js': '// info\n',
-  'test/specific/pre-release/run.js': '// its own\n',
+  'test/package-builder/atomic/documentation/info/run.js': '// info\n',
+  'test/package-builder/atomic/pre-release/pre-release/run.js': '// its own\n',
   'howto/README.md': '# howto/\n'
 }
 for (const [p, v] of Object.entries(BASE)) put(base, p, v)
 
 // The package's bundle: its package.json, the base's files, some changed.
 const bundle = (name, files) => bundleOf(join(root, `${name}.bundle`), { 'package.json': PJ, ...files })
-const SAME = { 'README.md': '# base-own\n', 'handlers/README.md': '# handlers/\n', 'handlers/mapping/mapping.json': '{"builder":true}', 'test/run.js': '// runner\n', 'test/generic/info/run.js': '// info\n', 'test/specific/pre-release/run.js': '// its own\n', 'main.js': '// generated\n', 'modules/pear-full-square/m/index.js': '// m\n' }
+const SAME = { 'README.md': '# base-own\n', 'handlers/README.md': '# handlers/\n', 'handlers/mapping/mapping.json': '{"builder":true}', 'test/run.js': '// runner\n', 'test/package-builder/atomic/documentation/info/run.js': '// info\n', 'test/package-builder/atomic/pre-release/pre-release/run.js': '// its own\n', 'main.js': '// generated\n', 'modules/pear-full-square/m/index.js': '// m\n' }
 const form = (args, flags) => ({ protocol: 'bundle', action: 'base-diff', uri: ['.'], args, flags })
 const run = (file, flags = { base }, exec = standInExec()) => baseDiff(exec, form([file], flags))
 
@@ -40,13 +40,13 @@ test('the same: the base folders the release carries, a folder it does not carry
 
 test('differs: a line a file added, removed or changed; the owned, the root and modules/ apart', async (t) => {
   const { 'test/run.js': gone, ...rest } = SAME
-  const file = bundle('differs', { ...rest, 'handlers/README.md': '# handlers/, changed\n', 'test/generic/new/run.js': '// new\n', 'test/specific/own/run.js': '// own\n' })
+  const file = bundle('differs', { ...rest, 'handlers/README.md': '# handlers/, changed\n', 'test/package-builder/atomic/documentation/new/run.js': '// new\n', 'test/package-builder/atomic/pre-release/own/run.js': '// own\n' })
   t.alike((await run(file)).split('\n'), [
     `Differs: the base folders ${file} carries against ${base}.`,
-    'Added: test/generic/new/run.js',
+    'Added: test/package-builder/atomic/documentation/new/run.js',
     'Removed: test/run.js',
     'Changed: handlers/README.md',
-    'A merge may be in play: test/specific/, the package\'s own hiding haiccing/base-package-builder\'s.'
+    'A merge may be in play: test/package-builder/atomic/pre-release/, the package\'s own hiding haiccing/base-package-builder\'s.'
   ], 'the outcome first, a fact a line')
 })
 
