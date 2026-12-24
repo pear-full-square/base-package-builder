@@ -1,9 +1,9 @@
 // base-diff: bundle/base-diff, a package's bundle against its base's
 // repository, by the base folders (README.md beside it; lib/generic.js;
 // lib/bundle-base.js, its boundary): the base folders the release carries,
-// a line a file added, removed or changed; each base folder the package's
-// owned folder hides, where the two differ. It writes nothing, a dry run
-// the same.
+// a line a file added, removed or changed, a page's ## See also set aside;
+// each base folder the package's owned folder hides, where the two differ.
+// It writes nothing, a dry run the same.
 import { filesOf, changes, hidden } from '../../lib/generic.js'
 import { bundleAndBase } from '../../lib/bundle-base.js'
 import { answered } from '../compare/index.js'

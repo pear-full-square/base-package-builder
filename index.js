@@ -4,7 +4,7 @@
 //   external/             the handlers, fn(exec, form), each an action of
 //                         the protocol package or bundle:
 //                         package: assemble, bundle, test, diff,
-//                         baseUpdate, moduleUpdate, createModule
+//                         baseUpdate, moduleUpdate, createModule, seeAlso
 //                         bundle: compare, validate, baseDiff, basePush,
 //                         modulePush
 //   package-assemble.js   package/assemble as a program, a thin wrapper
@@ -14,7 +14,8 @@
 //                         main.js copied
 //   lib/include.js        a package's include file, every own .js file
 //                         imported
-//   lib/links.js          every page's ## Links, and modules/README.md
+//   lib/links.js          every page's ## Links, its ## See also
+//                         refreshed, and modules/README.md
 //   lib/report.js         a package's test report against a bundle's content
 //   lib/copy.js           a folder copied as a unit
 //   lib/walk.js           every file under a folder
@@ -26,6 +27,9 @@
 //                         and the base folders a package pushes and takes
 //   lib/bundle-base.js    a package's bundle and its base's repository
 //                         checked, the base diff's and push's boundary
+//   internal/page/        a package's pages, a page's lines, a link's line
+//   internal/see-also/    a page's ## See also read, written, refreshed and
+//                         set aside
 export { assemble } from './external/assemble/index.js'
 export { bundle, bundlePackage, contentOf, isReport } from './external/bundle/index.js'
 export { test } from './external/test/index.js'
@@ -38,6 +42,7 @@ export { baseUpdate } from './external/base-update/index.js'
 export { modulePush } from './external/module-push/index.js'
 export { moduleUpdate } from './external/module-update/index.js'
 export { createModule } from './external/create-module/index.js'
+export { seeAlso } from './external/see-also/index.js'
 export { copyMain } from './lib/dispatcher.js'
 export { writeInclude } from './lib/include.js'
 export { writeLinks } from './lib/links.js'

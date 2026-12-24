@@ -5,7 +5,7 @@ The handler of `bundle/base-diff`: a package's bundle against its base's reposit
 ## Function
 
 - **Form**: `baseDiff(exec, { args, flags })`.
-- **The folders**: the base folders, the package's own `owns` read from the bundle's `package.json`.
+- **The folders**: the base folders, the package's own `owns` read from the bundle's `package.json`, a page's `## See also` set aside (`internal/see-also/`).
 - **What the release carries**: a base folder the package's release does not carry is not compared.
 
 ## Boundary

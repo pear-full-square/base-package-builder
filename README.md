@@ -5,13 +5,15 @@ The one-package tools: a package built and pre-released, its structure, its base
 ## Links
 
 - [external](external/)
+- [internal](internal/)
 - [lib](lib/)
 - [test](test/)
 
 ## Tools
 
-- **package/assemble**: writes a package's `modules/` from the modules its `package.json` names, all the way down, then copies `main.js` and writes `include.js`, `handlers/mapping/mapping.json` from its actions' records, `test/bags.json` and every page's `## Links`.
+- **package/assemble**: writes a package's `modules/` from the modules its `package.json` names, all the way down, then copies `main.js` and writes `include.js`, `handlers/mapping/mapping.json` from its actions' records, `test/bags.json`, every page's `## Links`, and refreshes every `## See also`.
 - **package/create-module**: sets a module up in a package, its structure and its `LICENSE`, the package naming it; idempotent.
+- **package/see-also**: has an agent read a package's how-tos and place links to them on the pages whose reader needs them, each page's `## See also`; on request, never in a build.
 - **package/bundle**: writes a package as a Bare bundle into a sources folder, packed from its `include.js`, with its addons and its manifest entry.
 - **package/test**: pre-releases a package: its `full` composite run from its bundle, told the package's folder and the bundle's content in its environment, `HAICC_REPORT_FOLDER` and `HAICC_REPORT_CONTENT`, the run writing the report into the package.
 - **A current report**: a report naming the bundle's content and passed runs nothing, `--force` running it anyway.
@@ -68,6 +70,11 @@ The one-package tools: a package built and pre-released, its structure, its base
 - **A documentation package**: the same `main.js`, its mapping its bases' entries, the `test` protocol's among them, carrying the builder's module like any package.
 - **Known issue**: the ownership check ("None refused") is run by no action yet, wired in when packages declare their `owns`.
 
+## Module imports
+
+- **One place**: `external/see-also/` alone imports `base-package-builder-test` by name, for that module's `internal/agent/`.
+- **Why**: a pre-release started from a workspace runs `package-test.js` on the workspace's copy of this module, its imports by name the last release's modules; what it loads, `lib/`, `internal/` and the handlers of `package/assemble`, `package/bundle`, `package/test` and `bundle/compare`, imports no carried module by name, so a task can change both modules at once; `index.js`, which exports every handler, is not among it.
+
 ## Packages and bases
 
 - **Build state in the package, runtime state in the bundle**: the two never overlap, so a package and its modules evolve without affecting releases, and a comparison of what is released is the package against the bundle.
@@ -87,17 +94,21 @@ The one-package tools: a package built and pre-released, its structure, its base
 - **A component**: a part of a package's structure the builder recognises: `handlers/`, `protocols/`, `test/` and `test-reports/`.
 - **Added as implemented**: AVRO, types and git layers become components as they are implemented.
 - **The builder's folder**: a component's folder is the builder's, holding its documentation.
-- **The package's subfolder**: a package's content sits in a subfolder it declares owned: `protocols/<protocol>/`, `test/<family>/`, `test-reports/<name>/`.
+- **The package's subfolder**: a package's content sits in a subfolder it declares owned: `protocols/<protocol>/`, `test/<family>/`, `test-reports/<name>/`; its how-tos the same, `howto/<package>/`.
 - **Generated output**: the include file, `modules/`'s page and `third-party.json`, the mapping, `handlers/mapping/mapping.json`, the bags' index, `test/bags.json`, the test reports, and every page's `## Links`.
+- **Written on request**: every page's `## See also`, by `package/see-also`.
 - **Copied, not generated**: `main.js`, the builder's `dispatcher/main.js`, the same in every package.
 - **Overwritten by the build**: an edit to generated output is overwritten at the next build, which comes before test and release.
 - **Links generated**: a page's `## Links` is written by `package/assemble`, over the package's full structure, every page but those under `modules/`.
-- **A line a subfolder**: `- [<name>](<name>/): <one-liner>`, for each folder below with a page, its one-liner its first paragraph; a page with none, `- [<name>](<name>/)`.
-- **Their order kept**: the lines in the order the page has them, a new folder's added after them in name order, a gone folder's dropped, so a second run writes the same.
-- **Jump links kept**: a link to a page further down (README rule 8) is kept as it is, after the generated lines.
-- **No folder below, no menu**: a page with no folder below and no jump link has no `## Links`.
-- **The exceptions**: `mrepo/`'s layers, with no page of their own, give no line; `modules/README.md` is written with the modules, a line a module.
+- **A line a page below**: `- [<name>](<path>/): <one-liner>`, for each nearest page below, a folder without a page passed over: `<path>` from the page's folder, `<name>` its last segment, its one-liner its first paragraph; a page with none, `- [<name>](<path>/)`.
+- **Their order kept**: the lines in the order the page has them, a new page's added after them in path order, a gone page's dropped, so a second run writes the same.
+- **No page below, no menu**: a page with no page below has no `## Links`.
+- **A link passing over a page**: against README rule 6, the pages test failing on it; assembly keeps one that is there, after the generated lines, the packages holding one not active.
+- **The exceptions**: a folder with no page in it nor below it, as `mrepo/`'s layers, gives no line; `modules/README.md` is written with the modules, a line a module.
 - **A derived package's**: its base folders' pages carry its own menus, written by its own build.
+- **See also the system's**: a page's `## See also` (README rule 11) is owned by the system, not by the page's package: `package/see-also` decides its links, whoever owns the page or the how-to.
+- **See also refreshed**: assembly writes each link's name and one-liner again from its how-to's page, and drops a link to a page that is gone, the section with its last link; it adds none, so a build is the same without an agent.
+- **See also apart from the bases**: `package/base-update`, `bundle/base-diff` and `bundle/base-push` read a base folder's pages without the section: each package keeps its own, a page new to it arriving with none.
 - **The rest by hand**: the rest of a page is written by hand.
 - **Pushed as it is**: generated output goes down with its folder as it is, the base's build writing it again.
 - **Its content the package's**: generated output holds the package's own content, written again by each package's build.

@@ -22,13 +22,14 @@
 // protocols/<protocol>/<action>/action.json, its own and its bases' as its
 // base update brought them (lib/dispatcher.js), its bags' index,
 // test/bags.json, every bag's name and its folders (lib/bags.js), every
-// page's ## Links from the folders below it, modules/README.md written with
-// the modules (lib/links.js), and its include file last, include.js, every
-// own .js file imported, sorted (lib/include.js). Its mapping checked first,
-// against the modules it will carry from the root: an action's folder
-// without its record, or a malformed entry, refused, thrown, nothing
-// written. A package that declares handlers/mapping/ owned keeps its
-// mapping as written, checked alike, its action folders not read.
+// page's ## Links from the pages below it, its ## See also refreshed,
+// modules/README.md written with the modules (lib/links.js), and its
+// include file last, include.js, every own .js file imported, sorted
+// (lib/include.js). Its mapping checked first, against the modules it will
+// carry from the root: an action's folder without its record, or a
+// malformed entry, refused, thrown, nothing written. A package that
+// declares handlers/mapping/ owned keeps its mapping as written, checked
+// alike, its action folders not read.
 //   package/assemble <package folder> [--root=<folder>]
 //     --root   the root the modules and the third-party code are taken
 //              from, and the platforms (lib/layers.js, platformsOf); the
@@ -180,7 +181,7 @@ export function writeAssembly ({ pkg, dev, modules, byPath, platforms, omit, set
   writeModulesPage(pkg, { modules: set.modules, thirdParty: record.length, platforms })
   // Its main.js, the fixed dispatcher: its dispatcher/main.js copied; its
   // mapping generated (lib/dispatcher.js); its bags' index (lib/bags.js);
-  // every page's ## Links (lib/links.js); then its include file, every own
+  // every page's ## Links, its ## See also refreshed (lib/links.js); then its include file, every own
   // .js file imported (lib/include.js).
   copyMain(pkg)
   if (mapping) writeMapping(pkg, mapping)
@@ -197,7 +198,7 @@ export async function assemble (exec, { args, flags }) {
   const a = await exec.step('closure', a => `${a.set.modules.length} modules, ${a.set.thirdParty.length} third-party, its mapping ${a.mapping ? 'generated and' : 'owned,'} checked.`, () => assemblyOf(at))
   const counted = `${a.set.modules.length} ${a.set.modules.length === 1 ? 'module' : 'modules'} and ${a.set.thirdParty.length} third-party`
   const modules = a.set.modules.map(m => `Module: ${m}`)
-  if (dry) return answered(exec, 'dryRun', [`Dry run: modules/, ${counted}, its record and its page, main.js, ${a.mapping ? 'handlers/mapping/mapping.json, ' : ''}test/bags.json, every page's ## Links and include.js to write into ${at.folder}, nothing written.`, ...modules].join('\n'))
-  const r = await exec.step('assemble', `Wrote modules/, main.js, ${a.mapping ? 'handlers/mapping/mapping.json, ' : ''}test/bags.json, every page's ## Links and include.js into ${at.folder}.`, () => writeAssembly(a))
+  if (dry) return answered(exec, 'dryRun', [`Dry run: modules/, ${counted}, its record and its page, main.js, ${a.mapping ? 'handlers/mapping/mapping.json, ' : ''}test/bags.json, every page's ## Links, its ## See also refreshed, and include.js to write into ${at.folder}, nothing written.`, ...modules].join('\n'))
+  const r = await exec.step('assemble', `Wrote modules/, main.js, ${a.mapping ? 'handlers/mapping/mapping.json, ' : ''}test/bags.json, every page's ## Links, its ## See also refreshed, and include.js into ${at.folder}.`, () => writeAssembly(a))
   return answered(exec, 'assembled', [`Assembled: ${at.folder}, ${counted}.`, ...modules, ...r.unresolved.map(u => `Unresolved: ${u}`)].join('\n'))
 }

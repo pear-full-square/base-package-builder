@@ -1,10 +1,10 @@
 // base-update: package/base-update, a package brought up to its base, from
 // sources (README.md beside it; lib/generic.js): the base folders, each
 // file written into the package where it differs from the base's
-// repository, the subfolders the package declares owned kept; the base's
-// repository whole, a base folder it no longer has removed. What differs
-// is the package's to build and test. A dry run: what it would write,
-// said, nothing written.
+// repository, the subfolders the package declares owned kept, a page's
+// ## See also the package's; the base's repository whole, a base folder it
+// no longer has removed. What differs is the package's to build and test. A
+// dry run: what it would write, said, nothing written.
 import { readFileSync, existsSync, statSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { holdsBase, filesOf, changes, writeChanges } from '../../lib/generic.js'

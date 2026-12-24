@@ -16,6 +16,7 @@ The builder's handlers, each an action of the protocol `package` or `bundle`, ru
 - [module-push](module-push/)
 - [module-update](module-update/)
 - [create-module](create-module/)
+- [see-also](see-also/)
 
 ## Handlers
 

@@ -5,7 +5,7 @@ The handler of `package/base-update`: a package's base folders brought up from s
 ## Function
 
 - **Form**: `baseUpdate(exec, { args, flags })`.
-- **The folders**: the base folders, each written where it differs, the subfolders the package declares owned kept.
+- **The folders**: the base folders, each written where it differs, the subfolders the package declares owned kept, a page's `## See also` set aside (`internal/see-also/`).
 
 ## Boundary
 

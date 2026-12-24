@@ -1,10 +1,13 @@
 // lib/links.js, every page's ## Links, on a stand-in package in a stand-in
 // root (stand-in.js), assembled by package/assemble: a root page with no
 // menu and a heading in a code block; a base folder's page, protocols/,
-// with a menu of its own order, a folder gone, a page with no one-liner, a
-// new folder, a jump link and a line not a menu's; a page whose only folder
-// has no page, its menu gone; mrepo/ with a layer with no page; example/;
-// a page with no folder below; a hidden folder; a carried module whose own
+// with a menu of its own order, a page gone, one below a folder without a
+// page gone, a page with no one-liner, a new page, a link passing over a
+// page and a line not a menu's; lib/, a folder without a page, two pages
+// below it; a page whose only folder has no page, its menu gone; mrepo/
+// with a layer with no page; example/;
+// a page with no folder below; two pages with CRLF line ends, one with its
+// menu, one without; a hidden folder; a carried module whose own
 // page has a menu. modules/README.md a line a module. A second run the
 // same, byte for byte. Its mapping owned: its protocols/ pages alone, no
 // action's record. Removed after.
@@ -27,7 +30,7 @@ put(m, 'hand/README.md', '# hand\n\nWritten by hand.\n')
 put(pkg, 'package.json', { type: 'module', modules: ['pear-full-square/m'], owns: ['handlers/mapping/'] })
 withDispatcher(pkg)
 put(pkg, 'README.md', '# stand-in\n\nA stand-in package.\n\nIts summary.\n\n## Usage\n\n```markdown\n## Links\n\n- [nowhere](nowhere/)\n```\n')
-put(pkg, 'protocols/README.md', '# protocols/\n\nThe protocols.\n\n## Links\n\n- [y](y/): stale\n- [gone](gone/)\n- [x](x/)\n- [deep](x/sub/)\n- not a link\n\n## Notes\n\n- a note\n')
+put(pkg, 'protocols/README.md', '# protocols/\n\nThe protocols.\n\n## Links\n\n- [y](y/): stale\n- [gone](gone/)\n- [x](x/)\n- [deep](x/sub/)\n- [old](x/old/)\n- [lost](none/lost/)\n- not a link\n\n## Notes\n\n- a note\n')
 put(pkg, 'protocols/x/README.md', '# x\n\nThe x context,\nover two lines.\n')
 put(pkg, 'protocols/x/sub/README.md', '# sub\n\nBelow x.\n')
 put(pkg, 'protocols/y/README.md', '# y\n\n## Section\n')
@@ -42,6 +45,15 @@ put(pkg, 'example/hello/README.md', '# hello\n\nHello.\n')
 put(pkg, 'example/hello/test/README.md', '# test\n\nIts tests.\n')
 const LEAF = '# a\n\nNothing below.\n'
 put(pkg, 'lib/a/README.md', LEAF)
+put(pkg, 'lib/deeper/b/README.md', '# b\n\nTwo folders down.\n')
+const crlf = text => text.replace(/\n/g, '\r\n')
+const BLOCK = '# crlf\n\nIts lines ended CRLF.\n\n```markdown\n## Links\n\n- [no](no/)\n```\n'
+const REST = '\n## Usage\n\n- a point\n'
+const WITH_MENU = crlf(`${BLOCK}\n## Links\n\n- [below](below/): Below.\n${REST}`)
+put(pkg, 'crlf/new/README.md', crlf(BLOCK + REST))
+put(pkg, 'crlf/new/below/README.md', crlf('# below\n\nBelow.\n'))
+put(pkg, 'crlf/there/README.md', WITH_MENU)
+put(pkg, 'crlf/there/below/README.md', crlf('# below\n\nBelow.\n'))
 put(pkg, '.hidden/README.md', '# hidden\n\nNot a page of the package.\n')
 
 const assembleIt = () => assemble(standInExec(), { protocol: 'package', action: 'assemble', uri: ['.'], args: [pkg], flags: { root } })
@@ -49,21 +61,25 @@ await assembleIt()
 const read = f => readFileSync(join(pkg, f), 'utf8')
 const dispatcherLine = '- [dispatcher](dispatcher/): The dispatcher\'s code: a package\'s `main.js`, the same in every package.'
 
-test('a page with no menu: a line a folder below with a page, in name order, the first section; a heading in a code block not one', (t) => {
+test('a page with no menu: a line a nearest page below, a folder without a page passed over, in path order, the first section; a heading in a code block not one', (t) => {
   t.is(read('README.md'), [
     '# stand-in', '', 'A stand-in package.', '', 'Its summary.', '',
     '## Links', '',
+    '- [new](crlf/new/): Its lines ended CRLF.',
+    '- [there](crlf/there/): Its lines ended CRLF.',
     dispatcherLine,
     '- [example](example/): The examples.',
+    '- [a](lib/a/): Nothing below.',
+    '- [b](lib/deeper/b/): Two folders down.',
     '- [modules](modules/): The package\'s code: its modules and the third-party code they use.',
     '- [mrepo](mrepo/): The mrepo.',
     '- [protocols](protocols/): The protocols.',
     '- [test-reports](test-reports/): The reports.',
     '', '## Usage', '', '```markdown', '## Links', '', '- [nowhere](nowhere/)', '```', ''
-  ].join('\n'), 'not lib/ (no page), not .hidden/')
+  ].join('\n'), 'lib/\'s pages, lib/ having none; not .hidden/')
 })
 
-test('a derived package\'s base folder page, its own menu: its order kept, a new folder after, a gone one dropped, a page with no one-liner its name, a jump link kept after', (t) => {
+test('a derived package\'s base folder page, its own menu: its order kept, a new page after, a gone one dropped, a page with no one-liner its name, a link passing over a page kept after', (t) => {
   t.is(read('protocols/README.md'), [
     '# protocols/', '', 'The protocols.', '',
     '## Links', '',
@@ -75,12 +91,12 @@ test('a derived package\'s base folder page, its own menu: its order kept, a new
   ].join('\n'))
 })
 
-test('no folder below with a page, no menu: its menu gone; a page with no folder below as it was', (t) => {
+test('no page below, no menu: its menu gone; a page with no folder below as it was', (t) => {
   t.is(read('test-reports/README.md'), '# test-reports/\n\nThe reports.\n', 'test-reports/: full/ has no page')
   t.is(read('lib/a/README.md'), LEAF, 'byte for byte')
 })
 
-test('the exceptions: mrepo/\'s layer with no page, no line; pages under modules/ as they are; modules/README.md a line a module', (t) => {
+test('the exceptions: mrepo/\'s layer with no page in it nor below it, no line; pages under modules/ as they are; modules/README.md a line a module', (t) => {
   t.ok(read('mrepo/README.md').endsWith('## Links\n\n- [main](main/): The main layer.\n'), 'mrepo/: main only')
   t.is(read('modules/pear-full-square/m/README.md'), MODULE_PAGE, 'the module\'s own page: byte for byte')
   const page = read('modules/README.md')
@@ -90,6 +106,11 @@ test('the exceptions: mrepo/\'s layer with no page, no line; pages under modules
 test('example/ alike', (t) => {
   t.ok(read('example/README.md').endsWith('## Links\n\n- [hello](hello/): Hello.\n'), 'example/')
   t.ok(read('example/hello/README.md').endsWith('## Links\n\n- [test](test/): Its tests.\n'), 'example/hello/')
+})
+
+test('a page with CRLF line ends: its menu written with them, before its first heading, not in its code block; one that holds its menu the same, byte for byte', (t) => {
+  t.is(read('crlf/new/README.md'), WITH_MENU, 'written')
+  t.is(read('crlf/there/README.md'), WITH_MENU, 'there: the same')
 })
 
 test('a second run: written the same, byte for byte', async (t) => {

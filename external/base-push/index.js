@@ -1,10 +1,11 @@
 // base-push: bundle/base-push, a push request of a package's changes to its
 // direct base, from its bundle (README.md beside it; lib/generic.js;
 // lib/bundle-base.js, its boundary): the base folders the release carries
-// written into the base's copy as they are, a file a line; a base folder it
-// does not carry left as it is, the subfolders the package declares owned
-// kept on both sides. Straight only: no merge, no conflict; nothing
-// committed. A dry run: what it would write, said, nothing written.
+// written into the base's copy as they are, a page's ## See also the
+// base's, a file a line; a base folder it does not carry left as it is, the
+// subfolders the package declares owned kept on both sides. Straight only:
+// no merge, no conflict; nothing committed. A dry run: what it would write,
+// said, nothing written.
 import { filesOf, changes, writeChanges } from '../../lib/generic.js'
 import { bundleAndBase } from '../../lib/bundle-base.js'
 import { answered } from '../compare/index.js'

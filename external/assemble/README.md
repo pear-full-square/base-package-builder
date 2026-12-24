@@ -5,6 +5,7 @@ The handler of `package/assemble`: a package's modules, `main.js`, `include.js`,
 ## Function
 
 - **Form**: `assemble(exec, { args, flags })`.
+- **See also refreshed**: each how-to link's name and one-liner written again from its page (`internal/see-also/`).
 - **Its script**: `package-assemble.js`, a program running it.
 
 ## Boundary
